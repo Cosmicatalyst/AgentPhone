@@ -285,14 +285,23 @@ public class BreachMinigameScreen extends Screen {
         if (stage != Stage.ROOT_PROMPT || rootInput == null) return;
         String typed = rootInput.getValue().trim();
         if (typed.isEmpty()) return;
-        if (typed.equalsIgnoreCase(requiredRootCmd)) {
+        // Strip decorative shell prompt if user typed "root@ica:~# ..."
+        int hashIdx = typed.indexOf("# ");
+        if (hashIdx >= 0 && hashIdx < 20) {
+            typed = typed.substring(hashIdx + 2).trim();
+        } else if (typed.startsWith("$ ")) {
+            typed = typed.substring(2).trim();
+        }
+        String normTyped = typed.replaceAll("\\s+", " ");
+        String normReq = requiredRootCmd.replaceAll("\\s+", " ");
+        if (normTyped.equalsIgnoreCase(normReq)) {
             addLog("[+] ROOT OVERRIDE ACCEPTED: " + requiredRootCmd);
             enterSuccess();
         } else {
             int pen = tracePenalty(18);
             iceTrace = Math.min(100, iceTrace + pen);
             redFlashUntilMs = System.currentTimeMillis() + 260L;
-            rootFeedback = "SYNTAX MISMATCH (ICE +" + pen + "%) — CHECK EXACT COMMAND!";
+            rootFeedback = "TYPE ONLY: " + requiredRootCmd + " (ICE +" + pen + "%)";
             addLog("[!] AUTH DENIED: '" + typed + "' (ICE +" + pen + "%)");
             playError();
             if (iceTrace >= 100) {
@@ -537,11 +546,13 @@ public class BreachMinigameScreen extends Screen {
             ly += 11;
         }
 
-        // Command to execute box
+        // Command to execute box (dim prompt prefix, bright highlighted command!)
         g.fill(bx + 14, by + 120, bx + BOX_W - 14, by + 148, 0xFF071B14);
         g.fill(bx + 14, by + 120, bx + 17, by + 148, 0xFF10B981);
-        g.drawString(this.font, "REQUIRED OVERRIDE COMMAND:", bx + 24, by + 124, 0xFF94A3B8, false);
-        g.drawString(this.font, "root@ica:~# " + requiredRootCmd, bx + 24, by + 136, 0xFFFDE68A, false);
+        g.drawString(this.font, "TYPE THIS EXACT COMMAND (NO PROMPT PREFIX):", bx + 24, by + 124, 0xFF94A3B8, false);
+        String promptPrefix = "$ ";
+        g.drawString(this.font, promptPrefix, bx + 24, by + 136, 0xFF475569, false);
+        g.drawString(this.font, requiredRootCmd, bx + 24 + this.font.width(promptPrefix), by + 136, 0xFFFDE68A, false);
 
         if (!rootFeedback.isEmpty()) {
             g.drawCenteredString(this.font, clip(rootFeedback, BOX_W - 24), cx, by + 186, 0xFFF87171);
