@@ -6,6 +6,8 @@
   "item.agentphone.atm": "Bank ATM",
   "block.agentphone.security_camera": "Security Camera",
   "item.agentphone.security_camera": "Security Camera",
+  "block.agentphone.hacker_laptop": "Tactical Hacker Laptop",
+  "item.agentphone.hacker_laptop": "Tactical Hacker Laptop",
   "key.categories.agentphone": "AgentPhone",
   "key.agentphone.open": "Open Agent Phone",
   "key.agentphone.accept_call": "Accept Incoming Call",

@@ -43,6 +43,8 @@ public class AgentPhoneMod implements ModInitializer {
     public static Item ATM_ITEM;
     public static Block SECURITY_CAMERA_BLOCK;
     public static Item SECURITY_CAMERA_ITEM;
+    public static Block HACKER_LAPTOP_BLOCK;
+    public static Item HACKER_LAPTOP_ITEM;
 
     private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
@@ -79,9 +81,25 @@ public class AgentPhoneMod implements ModInitializer {
         SECURITY_CAMERA_BLOCK = registerBlock("security_camera", SecurityCameraBlock::new, 1.5f);
         SECURITY_CAMERA_ITEM = registerBlockItem("security_camera", SECURITY_CAMERA_BLOCK);
 
+        {
+            Identifier lid = Identifier.fromNamespaceAndPath(MOD_ID, "hacker_laptop");
+            ResourceKey<Block> bKey = ResourceKey.create(Registries.BLOCK, lid);
+            BlockBehaviour.Properties bProps = BlockBehaviour.Properties.of()
+                    .setId(bKey)
+                    .strength(1.5f)
+                    .sound(SoundType.METAL)
+                    .noOcclusion();
+            HACKER_LAPTOP_BLOCK = Registry.register(BuiltInRegistries.BLOCK, bKey, new HackerLaptopBlock(bProps));
+
+            ResourceKey<Item> iKey = ResourceKey.create(Registries.ITEM, lid);
+            Item.Properties iProps = new Item.Properties().setId(iKey).useBlockDescriptionPrefix().stacksTo(1);
+            HACKER_LAPTOP_ITEM = Registry.register(BuiltInRegistries.ITEM, iKey, new HackerLaptopBlockItem(HACKER_LAPTOP_BLOCK, iProps));
+        }
+
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(AGENT_PHONE);
             entries.accept(BURNER_PHONE);
+            entries.accept(HACKER_LAPTOP_ITEM);
             entries.accept(CASH_BILL);
             entries.accept(ATM_ITEM);
             entries.accept(SECURITY_CAMERA_ITEM);
@@ -133,10 +151,11 @@ public class AgentPhoneMod implements ModInitializer {
                                 ServerPlayer sp = ctx.getSource().getPlayerOrException();
                                 sp.getInventory().add(new ItemStack(AGENT_PHONE));
                                 sp.getInventory().add(new ItemStack(BURNER_PHONE));
+                                sp.getInventory().add(new ItemStack(HACKER_LAPTOP_ITEM));
                                 sp.getInventory().add(new ItemStack(ATM_ITEM));
                                 sp.getInventory().add(new ItemStack(SECURITY_CAMERA_ITEM, 4));
                                 sp.getInventory().add(new ItemStack(CASH_BILL, 5));
-                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Issued full kit: Agent Phone, Burner Phone, ATM, 4x Security Cameras, $500 Cash!"), false);
+                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Issued full kit: Agent Phone, Burner, Hacker Laptop, ATM, 4x Security Cameras, $500 Cash!"), false);
                                 return 1;
                             })
                     )
@@ -251,6 +270,6 @@ public class AgentPhoneMod implements ModInitializer {
             );
         });
 
-        LOGGER.info("AgentPhone v2.0.0 initialized — Phone OS + ATM + Security Cameras + Watch Dogs Hacking + Darknet!");
+        LOGGER.info("AgentPhone v2.1.0 initialized — Phone OS + 3D Hacker Laptop + ATM + Security Cameras + Watch Dogs Hacking + Darknet!");
     }
 }

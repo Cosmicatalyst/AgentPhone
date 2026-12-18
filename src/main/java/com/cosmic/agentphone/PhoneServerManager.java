@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -58,6 +60,8 @@ public final class PhoneServerManager {
     private static final Map<String, CameraRecord> CAMERAS = new ConcurrentHashMap<>();
     private static final Map<UUID, CctvReturnState> CCTV_VIEWERS = new ConcurrentHashMap<>();
     private static final Map<BlockPos, Long> ATM_HACK_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> SIPHON_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> BLACKOUT_COOLDOWN = new ConcurrentHashMap<>();
     private static final AtomicInteger CAM_SEQ = new AtomicInteger(1);
 
     // -----------------------------------------------------------------------
@@ -355,6 +359,57 @@ public final class PhoneServerManager {
                         "X:" + tx + " Y:" + ty + " Z:" + tz + " (" + dist + "m · " + dim + ")"
                 ));
             }
+            case "SIPHON_BANK" -> {
+                if (server == null) return;
+                long now = System.currentTimeMillis();
+                long last = SIPHON_COOLDOWN.getOrDefault(player.getUUID(), 0L);
+                if (now - last < 30000L) {
+                    long rem = (30000L - (now - last)) / 1000L + 1;
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "FIREWALL ACTIVE", "Proxy cooling down... retry in " + rem + "s"));
+                    return;
+                }
+                ServerPlayer target = server.getPlayerList().getPlayerByName(pkt.target());
+                if (target == null || target.getUUID().equals(player.getUUID())) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "SIPHON FAILED", "Invalid or offline target: " + pkt.target()));
+                    return;
+                }
+                int tBal = getBalance(target.getUUID());
+                int steal = Math.min(150, tBal);
+                if (steal <= 0) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "EMPTY ACCOUNT", target.getGameProfile().name() + " has $0 in bank."));
+                    return;
+                }
+                SIPHON_COOLDOWN.put(player.getUUID(), now);
+                int hBal = getBalance(player.getUUID()) + steal;
+                BALANCES.put(target.getUUID(), tBal - steal);
+                BALANCES.put(player.getUUID(), hBal);
+                ServerPlayNetworking.send(player, new PhonePayloads.BankSyncS2C(hBal, "SIPHONED $" + steal + " FROM " + target.getGameProfile().name()));
+                ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "BANK SIPHON COMPLETE", "Extracted $" + steal + " from " + target.getGameProfile().name() + " via TOR proxy!"));
+                ServerPlayNetworking.send(target, new PhonePayloads.BankSyncS2C(tBal - steal, "INTRUSION ALERT: -$" + steal + " UNAUTHORIZED WIRE!"));
+                ServerPlayNetworking.send(target, new PhonePayloads.HackResultS2C(false, "SECURITY BREACH!", "An unknown hacker siphoned $" + steal + " from your account!"));
+            }
+            case "EMP_BLACKOUT" -> {
+                if (server == null || !(player.level() instanceof ServerLevel sl)) return;
+                long now = System.currentTimeMillis();
+                long last = BLACKOUT_COOLDOWN.getOrDefault(player.getUUID(), 0L);
+                if (now - last < 25000L) {
+                    long rem = (25000L - (now - last)) / 1000L + 1;
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "EMP RECHARGING", "Capacitors charging... retry in " + rem + "s"));
+                    return;
+                }
+                BLACKOUT_COOLDOWN.put(player.getUUID(), now);
+                int affected = 0;
+                for (ServerPlayer other : server.getPlayerList().getPlayers()) {
+                    if (other.level() == sl && !other.getUUID().equals(player.getUUID()) && other.distanceToSqr(player) <= 24.0 * 24.0) {
+                        other.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 110, 0, false, false));
+                        other.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0, false, false));
+                        ServerPlayNetworking.send(other, new PhonePayloads.HackResultS2C(false, "GRID BLACKOUT!", "Local power grid disabled by remote EMP!"));
+                        affected++;
+                    }
+                }
+                sl.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0f, 0.55f);
+                ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "EMP BLACKOUT TRIGGERED", "24m power grid cut (" + affected + " target(s) blinded for 5s)"));
+            }
             default -> {}
         }
     }
@@ -371,6 +426,7 @@ public final class PhoneServerManager {
             case "fake_resurrection" -> new GagItem("Fake Resurrection Potion", "Tastes like pond water. Definitely won't revive anyone.", 2500, new ItemStack(Items.GLASS_BOTTLE));
             case "rubber_duck" -> new GagItem("Agent 47's Rubber Duck", "Squeaks ominously. Strictly decorative.", 470, new ItemStack(Items.YELLOW_DYE));
             case "ping_pong" -> new GagItem("Certified Ping-Pong Paddle", "I'm nice at ping pong.", 500, new ItemStack(Items.WOODEN_SHOVEL));
+            case "quantum_usb" -> new GagItem("Quantum USB Drive", "Contains 47 TB of encrypted Rickrolls. Completely useless.", 777, new ItemStack(Items.AMETHYST_SHARD));
             default -> null;
         };
         if (gag == null) return;

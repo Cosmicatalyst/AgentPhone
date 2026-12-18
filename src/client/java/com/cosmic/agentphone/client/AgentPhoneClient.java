@@ -40,7 +40,11 @@ public class AgentPhoneClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.OpenPhoneS2C.TYPE, (pkt, ctx) ->
                 ctx.client().execute(() -> {
                     PhoneClientState.cameraMode = false;
-                    ctx.client().setScreen(new AgentPhoneScreen(pkt.initialTab(), pkt.atAtm()));
+                    if ("LAPTOP".equals(pkt.initialTab())) {
+                        ctx.client().setScreen(new HackerLaptopScreen());
+                    } else {
+                        ctx.client().setScreen(new AgentPhoneScreen(pkt.initialTab(), pkt.atAtm()));
+                    }
                 })
         );
 
@@ -122,6 +126,7 @@ public class AgentPhoneClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.HackResultS2C.TYPE, (pkt, ctx) ->
                 ctx.client().execute(() -> {
                     PhoneClientState.lastHackStatus = pkt.title() + ": " + pkt.detail();
+                    PhoneClientState.appendTerminal((pkt.success() ? "[OK] " : "[ERR] ") + pkt.title() + " :: " + pkt.detail());
                     PhoneClientState.showToast(pkt.title(), pkt.detail(), pkt.success() ? 0xFF10B981 : 0xFFEF4444, 150);
                     if (ctx.client().player != null) {
                         ctx.client().player.playSound(
@@ -262,6 +267,8 @@ public class AgentPhoneClient implements ClientModInitializer {
     private static void refreshScreen(Minecraft client) {
         if (client.screen instanceof AgentPhoneScreen screen) {
             screen.refreshIfOpen();
+        } else if (client.screen instanceof HackerLaptopScreen laptop) {
+            laptop.refreshIfOpen();
         }
     }
 }

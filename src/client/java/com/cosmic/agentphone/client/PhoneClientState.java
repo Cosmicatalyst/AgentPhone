@@ -50,6 +50,20 @@ public final class PhoneClientState {
     public static boolean cctvActive = false;
     public static String cctvLabel = "";
     public static String lastHackStatus = "READY — SELECT EXPLOIT";
+    public static final List<String> laptopTerminalLog = new ArrayList<>();
+
+    static {
+        laptopTerminalLog.add("AGENT-OS CYBER-DECK v2.1 // KERNEL 6.12-ICA");
+        laptopTerminalLog.add("TOR ONION ROUTER CONNECTED [NODE: 192.168.47.1]");
+        laptopTerminalLog.add("TYPE 'help' FOR EXPLOITS OR USE SIDEBAR MODULES.");
+    }
+
+    public static void appendTerminal(String line) {
+        laptopTerminalLog.add(line);
+        while (laptopTerminalLog.size() > 60) {
+            laptopTerminalLog.remove(0);
+        }
+    }
 
     // Phone Tactical Camera mode
     public static boolean cameraMode = false;

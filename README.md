@@ -1,8 +1,16 @@
-# AgentPhone v2.0.0 — Clean Open-Source Minecraft 1.21.11 Fabric Phone, ATM & Hacking Mod
+# AgentPhone v2.1.0 — Clean Open-Source Minecraft 1.21.11 Fabric Phone, Hacker Laptop & ATM Mod
 
 Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
 
-## What's Inside `v2.0.0`
+## What's Inside `v2.1.0`
+- **NEW! 3D Tactical Hacker Laptop (`agentphone:hacker_laptop`) & Widescreen Cyber-Deck Terminal:**
+  - **Custom 3D Open-Laptop Block Model:** Place it on any desk/table (angled glowing green terminal screen, backlit emerald keyboard, metallic hinge, glowing emblem on the back lid!) — right-click the placed laptop **or right-click it in mid-air** to open the widescreen **AGENT-DECK** terminal!
+  - **Interactive Hacker Command-Line Shell (`> SHELL`):** Type real working commands (`help`, `scan`, `cctv <CAM-ID>`, `jackpot`, `blackout`, `trace <player>`, `siphon <player>`, `spoof <player> <msg>`, `clear`) or hit 1-click macro buttons!
+  - **Laptop-Exclusive Exploits:**
+    - **`EMP BLACKOUT (24m)`:** Cuts the local power grid, blasting nearby players within 24 blocks with 5 seconds of dramatic Darkness/Blindness + power-down sound!
+    - **`BANK SIPHON ($150)`:** Remotely extracts `$150` from an online player's Bank account via TOR proxy (30s cooldown) and flashes an `INTRUSION ALERT` on the victim's HUD!
+    - **`spoof <player> <msg>`:** Sends anonymous proxy SMS directly from the terminal.
+  - **Widescreen Surveillance Matrix (`> CCTV`), Classified Intel Archive (`> INTEL`), & Full-Width Darknet (`> DARKNET`)** including the new Laptop-exclusive useless item: **Quantum USB Drive (`$777` — 47 TB of encrypted Rickrolls)**!
 - **Crisp Pixel-Art Assets:** Rebuilt high-contrast shaded 16×16 pixel-art textures for the **Agent Phone**, **Burner Phone**, **$100 Cash Stack**, **ATM Block**, and **Security Camera Block**.
 - **Lock Screen + PIN Password + Live Timing:**
   - Sleek tactical lock screen with live real-world clock (`HH:mm:ss`), date, and **Minecraft World Day & Time** (`DAY X · HH:MM MC`).
@@ -31,7 +39,7 @@ Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movi
 | `H` | Decline or Hang Up Call / **Exit Camera Viewfinder** / **Exit Hacked CCTV Feed** |
 
 ## Director & Utility Commands (`/phone ...`)
-- `/phone give` — Gives the full filming kit (Agent Phone, Burner Phone, ATM block, 4× Security Cameras, `$500` Cash).
+- `/phone give` — Gives the full filming kit (Agent Phone, Burner Phone, **3D Hacker Laptop**, ATM block, 4× Security Cameras, `$500` Cash).
 - `/phone money <player> <amount>` — Grant or deduct Bank `$` from a player.
 - `/phone camname <name>` — Rename your most recently placed Security Camera (e.g. `/phone camname VAULT-DOOR`).
 - `/phone sms "<FromName>" <target|@a> <message>` — Send a scripted SMS from an NPC/Handler.
@@ -42,5 +50,5 @@ Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movi
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `agentphone-2.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
+2. Drop `agentphone-2.1.0.jar` into the `mods/` folder on **both the server and every player's client**.
 3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real cross-map encrypted voice calls and 3D speakerphone!

@@ -1,0 +1,73 @@
+{
+  "credit": "AgentPhone Tactical Hacker Laptop 3D Model",
+  "textures": {
+    "particle": "agentphone:block/laptop_chassis",
+    "chassis": "agentphone:block/laptop_chassis",
+    "keyboard": "agentphone:block/laptop_keyboard",
+    "screen": "agentphone:block/laptop_screen",
+    "lid": "agentphone:block/laptop_lid"
+  },
+  "elements": [
+    {
+      "name": "base_deck",
+      "from": [1, 0, 3],
+      "to": [15, 1.5, 13.5],
+      "faces": {
+        "north": { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "east":  { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "south": { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "west":  { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "up":    { "uv": [0, 0, 16, 16], "rotation": 180, "texture": "#keyboard" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#chassis" }
+      }
+    },
+    {
+      "name": "hinge_bar",
+      "from": [3, 1.2, 12.6],
+      "to": [13, 2.2, 13.6],
+      "faces": {
+        "north": { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "east":  { "uv": [0, 6, 4, 9],  "texture": "#chassis" },
+        "south": { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "west":  { "uv": [0, 6, 4, 9],  "texture": "#chassis" },
+        "up":    { "uv": [0, 6, 16, 9], "texture": "#chassis" },
+        "down":  { "uv": [0, 6, 16, 9], "texture": "#chassis" }
+      }
+    },
+    {
+      "name": "screen_lid",
+      "from": [1, 1.5, 12.5],
+      "to": [15, 10.8, 13.5],
+      "rotation": { "angle": 22.5, "axis": "x", "origin": [8, 1.5, 13.0] },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#screen" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#lid" },
+        "east":  { "uv": [0, 0, 2, 16],  "texture": "#chassis" },
+        "west":  { "uv": [0, 0, 2, 16],  "texture": "#chassis" },
+        "up":    { "uv": [0, 0, 16, 2],  "texture": "#chassis" },
+        "down":  { "uv": [0, 0, 16, 2],  "texture": "#chassis" }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [28, 145, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    "thirdperson_righthand": {
+      "rotation": [55, 160, 0],
+      "translation": [0, 2.5, 1.0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [10, 150, 0],
+      "translation": [0, 3.0, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    }
+  }
+}
