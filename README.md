@@ -1,8 +1,21 @@
-# AgentPhone v2.1.0 — Clean Open-Source Minecraft 1.21.11 Fabric Phone, Hacker Laptop & ATM Mod
+# AgentPhone v3.0.0 — Clean Open-Source Minecraft 1.21.11 Fabric Phone, 3D Hacker Laptop, Hitmen & Animated Breach Mod
 
 Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
 
-## What's Inside `v2.1.0`
+## What's New in `v3.0.0`
+- **Hard Animated Multi-Stage Hacking Minigame (`ICE Firewall Breach`):**
+  - No more 1-click hacks! Every exploit launches an animated cyber-breach with **falling Matrix Hex Rain**, **RSA-4096 handshake bar**, **timed 4×4 Hex Cipher Matrix** (wrong clicks raise ICE Trace % and scramble the grid!), and an **oscillating Signal Timing Lock** (`[SPACE]` inside the shrinking emerald zone!) followed by an animated **`ACCESS GRANTED`** decryption cascade!
+  - Difficulty scales from **ICE-1** (CCTV) $\to$ **ICE-2** (ATM Jackpot) $\to$ **ICE-3** (GPS Trace & EMP Blackout) $\to$ **ICE-4** (Bank Siphon, auto-scrambling grid!).
+- **Hire Hitmen (`> HITMAN` Contract Dispatch):**
+  - **NPC Hitman (`$500`):** Spawns a black-suited **`[ICA HITMAN] Agent 47`** armed with an ICA Combat Blade to stalk and hunt your target, flashing a chilling `CONTRACT OPEN ON YOU` red alert!
+  - **Player-Claimable Bounty (`$500` or custom `bounty <player> <amount>`):** Broadcasts an ICA Hit Contract dossier — whoever eliminates the target automatically receives the full bounty wired into their Bank account!
+- **True 3D Wall-Mounted Security Cameras + NON-Spectator Live Motorized CCTV:**
+  - Rebuilt `agentphone:security_camera` as a sleek **3D angled CCTV camera** (wall bracket, pivot arm, tilted lens housing, sun visor hood, glowing REC LED, directional hitbox).
+  - Hijacking a camera **NO LONGER uses Spectator Mode** — locks your view directly to an invisible **motorized panning CCTV lens** while keeping your exact Survival/Creative gamemode (`[H]` or `[SHIFT]` safely returns you!).
+- **GPS Trace is Now Laptop-Only:** Removed from Phone `HACK` — Phone handles light field breaches (ATM & CCTV), while **GPS Trace, EMP Blackout, Bank Siphon, and Hitman Contracts** require the **3D Hacker Laptop**!
+- **Fixed & Polished Laptop Cyber-Deck UI:** Pixel-accurate non-overlapping header/cards/Darknet descriptions + animated radar scanline + live CPU/TOR telemetry + realistic CLI (`nmap`, `probe`, `breach <target>`, `hitman`, `bounty`, `spoof`)!
+
+## Also Included from `v2.x`
 - **NEW! 3D Tactical Hacker Laptop (`agentphone:hacker_laptop`) & Widescreen Cyber-Deck Terminal:**
   - **Custom 3D Open-Laptop Block Model:** Place it on any desk/table (angled glowing green terminal screen, backlit emerald keyboard, metallic hinge, glowing emblem on the back lid!) — right-click the placed laptop **or right-click it in mid-air** to open the widescreen **AGENT-DECK** terminal!
   - **Interactive Hacker Command-Line Shell (`> SHELL`):** Type real working commands (`help`, `scan`, `cctv <CAM-ID>`, `jackpot`, `blackout`, `trace <player>`, `siphon <player>`, `spoof <player> <msg>`, `clear`) or hit 1-click macro buttons!
@@ -50,5 +63,5 @@ Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movi
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `agentphone-2.1.0.jar` into the `mods/` folder on **both the server and every player's client**.
+2. Drop `agentphone-3.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
 3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real cross-map encrypted voice calls and 3D speakerphone!

@@ -501,41 +501,26 @@ public class AgentPhoneScreen extends Screen {
     }
 
     // =========================================================================
-    // 8. WATCH DOGS HACKING SUITE (ATM JACKPOT, CCTV HIJACK, GPS TRACE)
+    // 8. FIELD HACKING SUITE (ATM & CCTV ONLY — TRACE/EMP/HITMEN = LAPTOP ONLY!)
     // =========================================================================
     private void initHackApp() {
-        // Exploit 1: Hack Nearby ATM
-        addRenderableWidget(Button.builder(Component.literal("[EXPLOIT] JACKPOT NEARBY ATM ($500)"), b -> {
-            ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_ATM", ""));
-            playClick(1.7f);
+        // Exploit 1: Hack Nearby ATM (Requires Level 2 Animated Breach!)
+        addRenderableWidget(Button.builder(Component.literal("[BREACH] ATM JACKPOT ($500)"), b -> {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new BreachMinigameScreen("ATM JACKPOT ($500)", "HACK_ATM", "", 2, this));
+            }
         }).bounds(px + 10, py + 54, PHONE_W - 20, 20).build());
 
-        // Exploit 2: Trace Online Player Signal
-        String traceLbl = selectedTraceTarget.isEmpty() ? "TRACE: NO TARGETS" : "TARGET: " + selectedTraceTarget + " [NEXT]";
-        addRenderableWidget(Button.builder(Component.literal(traceLbl), b -> {
-            List<String> online = getOnlineOthers();
-            if (!online.isEmpty()) {
-                int idx = online.indexOf(selectedTraceTarget);
-                selectedTraceTarget = online.get((idx + 1) % online.size());
-                rebuildWidgets();
-            }
-        }).bounds(px + 10, py + 82, 134, 18).build());
-
-        addRenderableWidget(Button.builder(Component.literal("TRACE"), b -> {
-            if (!selectedTraceTarget.isEmpty()) {
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("TRACE_PLAYER", selectedTraceTarget));
-                playClick(1.7f);
-            }
-        }).bounds(px + 148, py + 82, 58, 18).build());
-
-        // Exploit 3: Hijack Placed Security Cameras (Live CCTV!)
+        // Exploit 2: Hijack Placed Security Cameras (Requires Level 1 Breach!)
         int cy = py + 124;
         int shown = 0;
         for (PhoneClientState.CameraEntry cam : PhoneClientState.cameras) {
             if (shown >= 5) break;
             final String camId = cam.id();
-            addRenderableWidget(Button.builder(Component.literal("HIJACK " + camId + " (" + cam.x() + "," + cam.z() + ")"), b -> {
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_CAM", camId));
+            addRenderableWidget(Button.builder(Component.literal("BREACH " + camId + " (" + cam.x() + "," + cam.z() + ")"), b -> {
+                if (this.minecraft != null) {
+                    this.minecraft.setScreen(new BreachMinigameScreen("CCTV HIJACK: " + camId, "HACK_CAM", camId, 1, this));
+                }
             }).bounds(px + 10, cy, PHONE_W - 20, 20).build());
             cy += 23;
             shown++;
@@ -911,8 +896,11 @@ public class AgentPhoneScreen extends Screen {
 
     private void renderHackBody(GuiGraphics g) {
         int cx = px + PHONE_W / 2;
-        g.drawCenteredString(this.font, "NETRUNNER // EXPLOIT SUITE", cx, py + 36, 0xFF22C55E);
-        g.drawCenteredString(this.font, "DETECTED CCTV CAMERAS (" + PhoneClientState.cameras.size() + ")", cx, py + 110, 0xFF86EFAC);
+        g.drawCenteredString(this.font, "FIELD NETRUNNER // BREACH", cx, py + 36, 0xFF22C55E);
+        g.fill(px + 10, py + 79, px + PHONE_W - 10, py + 104, 0xFF0C1520);
+        g.drawCenteredString(this.font, "GPS TRACE, EMP & HITMEN", cx, py + 83, 0xFF38BDF8);
+        g.drawCenteredString(this.font, "REQUIRE HACKER LAPTOP!", cx, py + 93, 0xFF94A3B8);
+        g.drawCenteredString(this.font, "DETECTED CCTV CAMERAS (" + PhoneClientState.cameras.size() + ")", cx, py + 111, 0xFF86EFAC);
         if (PhoneClientState.cameras.isEmpty()) {
             g.drawCenteredString(this.font, "Place a Security Camera block", cx, py + 142, 0xFF64748B);
             g.drawCenteredString(this.font, "to hijack its live CCTV feed!", cx, py + 156, 0xFF475569);

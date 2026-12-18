@@ -79,7 +79,7 @@ public final class PhoneHudOverlay {
             g.drawString(font, (blink ? "● REC" : "  REC") + "  //  HIJACKED CCTV FEED", pad + 14, pad + 12, 0xFFEF4444, false);
             g.drawString(font, PhoneClientState.cctvLabel + " · " + PhoneClientState.nowClock(), pad + 14, pad + 24, 0xFF6EE7B7, false);
 
-            String exitHint = "[H] DISCONNECT FROM SECURITY CAMERA";
+            String exitHint = "MOTORIZED CCTV FEED  ·  [H] OR [SHIFT] TO DISCONNECT";
             int ew = font.width(exitHint) + 16;
             g.fill(sw / 2 - ew / 2, sh - 32, sw / 2 + ew / 2, sh - 14, 0xCC050A0E);
             g.drawCenteredString(font, exitHint, sw / 2, sh - 27, 0xFFFDE68A);

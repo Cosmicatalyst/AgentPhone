@@ -53,9 +53,9 @@ public final class PhoneClientState {
     public static final List<String> laptopTerminalLog = new ArrayList<>();
 
     static {
-        laptopTerminalLog.add("AGENT-OS CYBER-DECK v2.1 // KERNEL 6.12-ICA");
+        laptopTerminalLog.add("AGENT-OS CYBER-DECK v3.0 // KERNEL 6.12-ICA");
         laptopTerminalLog.add("TOR ONION ROUTER CONNECTED [NODE: 192.168.47.1]");
-        laptopTerminalLog.add("TYPE 'help' FOR EXPLOITS OR USE SIDEBAR MODULES.");
+        laptopTerminalLog.add("TYPE 'help' OR 'nmap' TO BEGIN RECON.");
     }
 
     public static void appendTerminal(String line) {

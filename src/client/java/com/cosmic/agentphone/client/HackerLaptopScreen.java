@@ -14,14 +14,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Widescreen Cyber-Deck / Kali Hacker Laptop UI for AgentPhone v2.1.
+ * Widescreen Cyber-Deck / Kali Hacker Laptop OS (v3.0):
+ *  - Pixel-accurate non-overlapping layout + animated scanline & telemetry
+ *  - Hard animated BreachMinigame required for all exploits
+ *  - Laptop-exclusive GPS Trace, EMP Blackout, Bank Siphon, and ICA Hitman Contracts
  */
 public class HackerLaptopScreen extends Screen {
-    private enum Module { SHELL, CCTV, EXPLOIT, INTEL, DARKNET }
+    private enum Module { SHELL, CCTV, EXPLOIT, HITMAN, INTEL, DARKNET }
 
-    private static final int LAPTOP_W = 368;
-    private static final int LAPTOP_H = 226;
-    private static final int SIDEBAR_W = 76;
+    private static final int LAPTOP_W = 376;
+    private static final int LAPTOP_H = 232;
+    private static final int SIDEBAR_W = 74;
 
     private Module currentModule = Module.SHELL;
     private int lx, ly;
@@ -42,6 +45,12 @@ public class HackerLaptopScreen extends Screen {
         }
     }
 
+    private void launchBreach(String title, String action, String target, int difficulty) {
+        if (this.minecraft != null) {
+            this.minecraft.setScreen(new BreachMinigameScreen(title, action, target, difficulty, this));
+        }
+    }
+
     @Override
     protected void init() {
         super.init();
@@ -51,32 +60,34 @@ public class HackerLaptopScreen extends Screen {
 
         // Top-right Close [X]
         this.addRenderableWidget(Button.builder(Component.literal("X"), b -> this.onClose())
-                .bounds(lx + LAPTOP_W - 22, ly + 8, 14, 14).build());
+                .bounds(lx + LAPTOP_W - 22, ly + 5, 16, 15).build());
 
-        // Left sidebar module buttons
-        int sx = lx + 10;
-        int sy = ly + 36;
-        addSideBtn(sx, sy, "> SHELL", Module.SHELL);
-        addSideBtn(sx, sy + 24, "> CCTV", Module.CCTV);
-        addSideBtn(sx, sy + 48, "> EXPLOIT", Module.EXPLOIT);
-        addSideBtn(sx, sy + 72, "> INTEL", Module.INTEL);
-        addSideBtn(sx, sy + 96, "> DARKNET", Module.DARKNET);
+        // Left sidebar module buttons (6 crisp modules)
+        int sx = lx + 6;
+        int sy = ly + 30;
+        addSideBtn(sx, sy,       "> SHELL",   Module.SHELL);
+        addSideBtn(sx, sy + 22,  "> CCTV",    Module.CCTV);
+        addSideBtn(sx, sy + 44,  "> EXPLOIT", Module.EXPLOIT);
+        addSideBtn(sx, sy + 66,  "> HITMAN",  Module.HITMAN);
+        addSideBtn(sx, sy + 88,  "> INTEL",   Module.INTEL);
+        addSideBtn(sx, sy + 110, "> DARKNET", Module.DARKNET);
 
-        // Quick switch to Phone UI from Laptop
+        // Quick switch to Phone UI
         this.addRenderableWidget(Button.builder(Component.literal("PHONE OS"), b -> {
             if (this.minecraft != null) {
                 this.minecraft.setScreen(new AgentPhoneScreen("HOME", false));
             }
-        }).bounds(sx, ly + LAPTOP_H - 30, SIDEBAR_W - 10, 18).build());
+        }).bounds(sx, ly + LAPTOP_H - 24, SIDEBAR_W - 10, 18).build());
 
-        int cx = lx + SIDEBAR_W + 12;
-        int cy = ly + 32;
-        int cw = LAPTOP_W - SIDEBAR_W - 22;
+        int cx = lx + SIDEBAR_W + 10;
+        int cy = ly + 30;
+        int cw = LAPTOP_W - SIDEBAR_W - 18;
 
         switch (currentModule) {
             case SHELL -> initShell(cx, cy, cw);
             case CCTV -> initCctv(cx, cy, cw);
             case EXPLOIT -> initExploit(cx, cy, cw);
+            case HITMAN -> initHitman(cx, cy, cw);
             case INTEL -> initIntel(cx, cy, cw);
             case DARKNET -> initDarknet(cx, cy, cw);
         }
@@ -87,32 +98,31 @@ public class HackerLaptopScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal(text), b -> {
             currentModule = target;
             this.rebuildWidgets();
-        }).bounds(x, y, SIDEBAR_W - 10, 20).build());
+        }).bounds(x, y, SIDEBAR_W - 10, 19).build());
     }
 
     // -----------------------------------------------------------------------
-    // 1. INTERACTIVE TERMINAL SHELL
+    // 1. REALISTIC HARD HACKER TERMINAL SHELL
     // -----------------------------------------------------------------------
     private void initShell(int cx, int cy, int cw) {
-        // Quick macro row at top
         int bw = (cw - 12) / 4;
-        this.addRenderableWidget(Button.builder(Component.literal("SCAN"), b -> runCommand("scan"))
+        this.addRenderableWidget(Button.builder(Component.literal("NMAP"), b -> runCommand("nmap"))
                 .bounds(cx, cy, bw, 16).build());
-        this.addRenderableWidget(Button.builder(Component.literal("JACKPOT"), b -> runCommand("jackpot"))
+        this.addRenderableWidget(Button.builder(Component.literal("BREACH ATM"), b -> runCommand("breach atm"))
                 .bounds(cx + bw + 4, cy, bw, 16).build());
-        this.addRenderableWidget(Button.builder(Component.literal("BLACKOUT"), b -> runCommand("blackout"))
+        this.addRenderableWidget(Button.builder(Component.literal("EMP"), b -> runCommand("breach blackout"))
                 .bounds(cx + (bw + 4) * 2, cy, bw, 16).build());
         this.addRenderableWidget(Button.builder(Component.literal("HELP"), b -> runCommand("help"))
                 .bounds(cx + (bw + 4) * 3, cy, bw, 16).build());
 
-        cmdInput = new EditBox(this.font, cx, ly + LAPTOP_H - 30, cw - 44, 18, Component.literal("Command"));
+        cmdInput = new EditBox(this.font, cx, ly + LAPTOP_H - 25, cw - 42, 18, Component.literal("Command"));
         cmdInput.setMaxLength(180);
-        cmdInput.setHint(Component.literal("root@ica:~# type command (help, scan, trace <name>)"));
+        cmdInput.setHint(Component.literal("root@ica:~# nmap | breach <target> | hitman <user>"));
         this.addRenderableWidget(cmdInput);
         this.setInitialFocus(cmdInput);
 
-        this.addRenderableWidget(Button.builder(Component.literal("RUN"), b -> submitShellCommand())
-                .bounds(cx + cw - 40, ly + LAPTOP_H - 30, 40, 18).build());
+        this.addRenderableWidget(Button.builder(Component.literal("EXEC"), b -> submitShellCommand())
+                .bounds(cx + cw - 38, ly + LAPTOP_H - 25, 38, 18).build());
     }
 
     private void submitShellCommand() {
@@ -130,58 +140,108 @@ public class HackerLaptopScreen extends Screen {
 
         switch (cmd) {
             case "help", "?" -> {
-                PhoneClientState.appendTerminal("  scan                 - list online targets & CCTV cams");
-                PhoneClientState.appendTerminal("  cctv <CAM-ID>        - hijack live Spectator CCTV feed");
-                PhoneClientState.appendTerminal("  jackpot              - exploit nearby ATM ($500 cash)");
-                PhoneClientState.appendTerminal("  blackout             - 24m EMP blackout (5s darkness)");
-                PhoneClientState.appendTerminal("  trace <player>       - lock GPS & pin target on map");
-                PhoneClientState.appendTerminal("  siphon <player>      - steal $150 from target bank");
-                PhoneClientState.appendTerminal("  spoof <player> <msg> - send anonymous proxy SMS");
-                PhoneClientState.appendTerminal("  clear                - clear terminal buffer");
+                PhoneClientState.appendTerminal("  nmap                    - scan subnet for agents & CCTV");
+                PhoneClientState.appendTerminal("  probe <target>          - inspect firewall ICE level");
+                PhoneClientState.appendTerminal("  breach cctv <CAM-ID>    - crack ICE-1 & hijack camera");
+                PhoneClientState.appendTerminal("  breach atm              - crack ICE-2 & jackpot $500");
+                PhoneClientState.appendTerminal("  breach trace <player>   - crack ICE-3 & lock GPS");
+                PhoneClientState.appendTerminal("  breach blackout         - crack ICE-3 & 24m EMP cut");
+                PhoneClientState.appendTerminal("  breach siphon <player>  - crack ICE-4 & steal $150");
+                PhoneClientState.appendTerminal("  hitman <player>         - dispatch $500 ICA Hitman");
+                PhoneClientState.appendTerminal("  bounty <player> <amt>   - post player-claimable hit");
+                PhoneClientState.appendTerminal("  spoof <player> <msg>    - anonymous proxy SMS");
+                PhoneClientState.appendTerminal("  clear                   - wipe terminal log");
             }
             case "clear", "cls" -> PhoneClientState.laptopTerminalLog.clear();
-            case "scan" -> {
-                PhoneClientState.appendTerminal("[SCAN] ONLINE AGENTS (" + PhoneClientState.contacts.size() + "): "
+            case "nmap", "scan" -> {
+                PhoneClientState.appendTerminal("[NMAP] Scanning 192.168.47.0/24 via TOR relay...");
+                PhoneClientState.appendTerminal("[HOST] ONLINE AGENTS (" + PhoneClientState.contacts.size() + "): "
                         + (PhoneClientState.contacts.isEmpty() ? "NONE" : String.join(", ", PhoneClientState.contacts)));
                 if (PhoneClientState.cameras.isEmpty()) {
-                    PhoneClientState.appendTerminal("[SCAN] CCTV NODES: NONE DEPLOYED");
+                    PhoneClientState.appendTerminal("[PORT 554/RTSP] NO CCTV CAMERAS DETECTED");
                 } else {
                     for (PhoneClientState.CameraEntry c : PhoneClientState.cameras) {
-                        PhoneClientState.appendTerminal("[SCAN] CCTV " + c.id() + " @ " + c.x() + ", " + c.y() + ", " + c.z());
+                        PhoneClientState.appendTerminal("[PORT 554/RTSP] " + c.id() + " @ " + c.x() + "," + c.y() + "," + c.z() + " [ICE-1]");
                     }
                 }
             }
-            case "jackpot", "atm" -> {
-                PhoneClientState.appendTerminal("[EXEC] Injecting ATM cash-out overflow...");
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_ATM", ""));
-            }
-            case "blackout", "emp" -> {
-                PhoneClientState.appendTerminal("[EXEC] Discharging 24m EMP grid blackout...");
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("EMP_BLACKOUT", ""));
-            }
-            case "cctv", "cam" -> {
+            case "probe" -> {
                 if (parts.length < 2) {
-                    PhoneClientState.appendTerminal("[ERR] Usage: cctv <CAM-ID> (run 'scan' to list cameras)");
+                    PhoneClientState.appendTerminal("[ERR] Usage: probe <atm|cctv|player>");
                 } else {
-                    String camId = raw.substring(parts[0].length()).trim();
-                    PhoneClientState.appendTerminal("[EXEC] Hijacking video stream: " + camId + "...");
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_CAM", camId));
+                    String t = parts[1];
+                    if (t.equalsIgnoreCase("atm")) {
+                        PhoneClientState.appendTerminal("[PROBE] BANK ATM :: AES-256 + Timing Lock [ICE LEVEL 2]");
+                    } else if (t.toLowerCase().startsWith("cam")) {
+                        PhoneClientState.appendTerminal("[PROBE] RTSP FEED " + t.toUpperCase() + " :: Hex Cipher [ICE LEVEL 1]");
+                    } else {
+                        PhoneClientState.appendTerminal("[PROBE] TARGET " + t + " :: GPS [ICE-3] | BANK [ICE-4]");
+                    }
                 }
+            }
+            case "breach" -> {
+                if (parts.length < 2) {
+                    PhoneClientState.appendTerminal("[ERR] Usage: breach <atm|blackout|cctv <id>|trace <user>|siphon <user>>");
+                    return;
+                }
+                String sub = parts[1].toLowerCase();
+                switch (sub) {
+                    case "atm", "jackpot" -> launchBreach("ATM JACKPOT ($500)", "HACK_ATM", "", 2);
+                    case "blackout", "emp" -> launchBreach("24m EMP BLACKOUT", "EMP_BLACKOUT", "", 3);
+                    case "cctv", "cam" -> {
+                        if (parts.length < 3) {
+                            PhoneClientState.appendTerminal("[ERR] Usage: breach cctv <CAM-ID>");
+                        } else {
+                            String camId = raw.substring(raw.toLowerCase().indexOf(sub) + sub.length()).trim();
+                            launchBreach("CCTV HIJACK: " + camId, "HACK_CAM", camId, 1);
+                        }
+                    }
+                    case "trace", "gps" -> {
+                        if (parts.length < 3) {
+                            PhoneClientState.appendTerminal("[ERR] Usage: breach trace <player>");
+                        } else {
+                            launchBreach("GPS SIGNAL TRACE: " + parts[2], "TRACE_PLAYER", parts[2], 3);
+                        }
+                    }
+                    case "siphon", "bank" -> {
+                        if (parts.length < 3) {
+                            PhoneClientState.appendTerminal("[ERR] Usage: breach siphon <player>");
+                        } else {
+                            launchBreach("BANK SIPHON: " + parts[2], "SIPHON_BANK", parts[2], 4);
+                        }
+                    }
+                    default -> PhoneClientState.appendTerminal("[ERR] Unknown breach target '" + sub + "'. Type 'help'.");
+                }
+            }
+            // Aliases still require full breach!
+            case "jackpot", "atm" -> launchBreach("ATM JACKPOT ($500)", "HACK_ATM", "", 2);
+            case "blackout", "emp" -> launchBreach("24m EMP BLACKOUT", "EMP_BLACKOUT", "", 3);
+            case "cctv", "cam" -> {
+                if (parts.length < 2) PhoneClientState.appendTerminal("[ERR] Usage: breach cctv <CAM-ID>");
+                else launchBreach("CCTV HIJACK: " + parts[1], "HACK_CAM", raw.substring(parts[0].length()).trim(), 1);
             }
             case "trace", "gps" -> {
-                if (parts.length < 2) {
-                    PhoneClientState.appendTerminal("[ERR] Usage: trace <player>");
-                } else {
-                    PhoneClientState.appendTerminal("[EXEC] Triangulating cellular ping for " + parts[1] + "...");
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("TRACE_PLAYER", parts[1]));
-                }
+                if (parts.length < 2) PhoneClientState.appendTerminal("[ERR] Usage: breach trace <player>");
+                else launchBreach("GPS SIGNAL TRACE: " + parts[1], "TRACE_PLAYER", parts[1], 3);
             }
             case "siphon", "steal" -> {
+                if (parts.length < 2) PhoneClientState.appendTerminal("[ERR] Usage: breach siphon <player>");
+                else launchBreach("BANK SIPHON: " + parts[1], "SIPHON_BANK", parts[1], 4);
+            }
+            case "hitman" -> {
                 if (parts.length < 2) {
-                    PhoneClientState.appendTerminal("[ERR] Usage: siphon <player>");
+                    PhoneClientState.appendTerminal("[ERR] Usage: hitman <player> (Costs $500)");
                 } else {
-                    PhoneClientState.appendTerminal("[EXEC] Routing $150 wire siphon from " + parts[1] + "...");
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("SIPHON_BANK", parts[1]));
+                    PhoneClientState.appendTerminal("[ICA] Contracting Agent 47 for " + parts[1] + "...");
+                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HIRE_HITMAN", parts[1]));
+                }
+            }
+            case "bounty" -> {
+                if (parts.length < 3) {
+                    PhoneClientState.appendTerminal("[ERR] Usage: bounty <player> <amount>");
+                } else {
+                    PhoneClientState.appendTerminal("[ICA] Posting $" + parts[2] + " hit contract on " + parts[1] + "...");
+                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("POST_BOUNTY", parts[1] + "|" + parts[2]));
                 }
             }
             case "spoof", "sms" -> {
@@ -200,14 +260,14 @@ public class HackerLaptopScreen extends Screen {
     }
 
     // -----------------------------------------------------------------------
-    // 2. WIDESCREEN CCTV SURVEILLANCE MATRIX
+    // 2. WIDESCREEN CCTV SURVEILLANCE MATRIX (NON-SPECTATOR MOTORIZED FEED)
     // -----------------------------------------------------------------------
     private void initCctv(int cx, int cy, int cw) {
         if (PhoneClientState.cctvActive) {
             this.addRenderableWidget(Button.builder(Component.literal("DISCONNECT ACTIVE CCTV FEED"), b ->
                     ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("EXIT_CAM", ""))
-            ).bounds(cx, cy, cw, 20).build());
-            cy += 24;
+            ).bounds(cx, cy + 12, cw, 18).build());
+            cy += 22;
         }
         int shown = 0;
         for (PhoneClientState.CameraEntry cam : PhoneClientState.cameras) {
@@ -216,27 +276,105 @@ public class HackerLaptopScreen extends Screen {
             int row = shown / 2;
             int cardW = (cw - 6) / 2;
             int bx = cx + col * (cardW + 6);
-            int by = cy + 16 + row * 46;
-            this.addRenderableWidget(Button.builder(Component.literal("HIJACK " + cam.id()), b ->
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_CAM", cam.id()))
-            ).bounds(bx + 6, by + 20, cardW - 12, 18).build());
+            int by = cy + 16 + row * 48;
+            this.addRenderableWidget(Button.builder(Component.literal("BREACH [ICE-1]"), b ->
+                    launchBreach("CCTV HIJACK: " + cam.id(), "HACK_CAM", cam.id(), 1)
+            ).bounds(bx + 5, by + 23, cardW - 10, 17).build());
             shown++;
         }
     }
 
     // -----------------------------------------------------------------------
-    // 3. 1-CLICK EXPLOIT SUITE (ATM + EMP + GPS TRACE + BANK SIPHON)
+    // 3. HARD EXPLOIT DECK (ALL REQUIRE ANIMATED BREACH MINIGAME!)
     // -----------------------------------------------------------------------
     private void initExploit(int cx, int cy, int cw) {
         int half = (cw - 6) / 2;
-        this.addRenderableWidget(Button.builder(Component.literal("ATM JACKPOT ($500)"), b ->
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HACK_ATM", ""))
+        this.addRenderableWidget(Button.builder(Component.literal("ATM JACKPOT [ICE-2]"), b ->
+                launchBreach("ATM JACKPOT ($500)", "HACK_ATM", "", 2)
         ).bounds(cx, cy + 14, half, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("EMP BLACKOUT (24m)"), b ->
-                ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("EMP_BLACKOUT", ""))
+        this.addRenderableWidget(Button.builder(Component.literal("EMP BLACKOUT [ICE-3]"), b ->
+                launchBreach("24m EMP BLACKOUT", "EMP_BLACKOUT", "", 3)
         ).bounds(cx + half + 6, cy + 14, half, 20).build());
 
+        List<String> targets = getTargetList();
+        int y = cy + 52;
+        int shown = 0;
+        for (String target : targets) {
+            if (shown >= 5) break;
+            this.addRenderableWidget(Button.builder(Component.literal("TRACE [L3]"), b ->
+                    launchBreach("GPS TRACE: " + target, "TRACE_PLAYER", target, 3)
+            ).bounds(cx + cw - 138, y, 66, 18).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("SIPHON [L4]"), b ->
+                    launchBreach("BANK SIPHON: " + target, "SIPHON_BANK", target, 4)
+            ).bounds(cx + cw - 68, y, 68, 18).build());
+            y += 22;
+            shown++;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. ICA HITMAN & BOUNTY CONTRACT BOARD
+    // -----------------------------------------------------------------------
+    private void initHitman(int cx, int cy, int cw) {
+        List<String> targets = getTargetList();
+        int y = cy + 32;
+        int shown = 0;
+        for (String target : targets) {
+            if (shown >= 5) break;
+            this.addRenderableWidget(Button.builder(Component.literal("NPC HIT ($500)"), b ->
+                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("HIRE_HITMAN", target))
+            ).bounds(cx + cw - 154, y, 78, 18).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("BOUNTY $500"), b ->
+                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("POST_BOUNTY", target + "|500"))
+            ).bounds(cx + cw - 72, y, 72, 18).build());
+            y += 23;
+            shown++;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. WIDESCREEN CLASSIFIED INTEL ARCHIVE
+    // -----------------------------------------------------------------------
+    private void initIntel(int cx, int cy, int cw) {
+        if (PhoneClientState.intelList.size() > 1) {
+            this.addRenderableWidget(Button.builder(Component.literal("< PREV"), b -> {
+                intelIndex = Math.max(0, intelIndex - 1);
+                this.rebuildWidgets();
+            }).bounds(cx, ly + LAPTOP_H - 25, 76, 18).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("NEXT >"), b -> {
+                intelIndex = Math.min(PhoneClientState.intelList.size() - 1, intelIndex + 1);
+                this.rebuildWidgets();
+            }).bounds(cx + cw - 76, ly + LAPTOP_H - 25, 76, 18).build());
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. FULL-WIDTH USELESS DARKNET BLACK MARKET
+    // -----------------------------------------------------------------------
+    private void initDarknet(int cx, int cy, int cw) {
+        String[][] items = {
+                {"quantum_usb", "$777"},
+                {"tactical_brick", "$250"},
+                {"rubber_duck", "$470"},
+                {"ping_pong", "$500"},
+                {"luxury_dirt", "$999"},
+                {"broken_cloak", "$1500"},
+                {"fake_resurrection", "$2500"}
+        };
+        int y = cy + 16;
+        for (String[] it : items) {
+            this.addRenderableWidget(Button.builder(Component.literal("BUY " + it[1]), b ->
+                    ClientPlayNetworking.send(new PhonePayloads.BlackMarketBuyC2S(it[0]))
+            ).bounds(cx + cw - 62, y, 62, 18).build());
+            y += 22;
+        }
+    }
+
+    private List<String> getTargetList() {
         String self = (this.minecraft != null && this.minecraft.player != null)
                 ? this.minecraft.player.getGameProfile().name() : "";
         List<String> targets = new ArrayList<>();
@@ -244,60 +382,7 @@ public class HackerLaptopScreen extends Screen {
             if (!p.equals(self)) targets.add(p);
         }
         if (targets.isEmpty() && !self.isEmpty()) targets.add(self);
-
-        int y = cy + 54;
-        int shown = 0;
-        for (String target : targets) {
-            if (shown >= 5) break;
-            this.addRenderableWidget(Button.builder(Component.literal("TRACE GPS"), b ->
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("TRACE_PLAYER", target))
-            ).bounds(cx + cw - 134, y, 64, 18).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("SIPHON $150"), b ->
-                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("SIPHON_BANK", target))
-            ).bounds(cx + cw - 66, y, 66, 18).build());
-            y += 23;
-            shown++;
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // 4. WIDESCREEN CLASSIFIED INTEL DATABASE
-    // -----------------------------------------------------------------------
-    private void initIntel(int cx, int cy, int cw) {
-        if (PhoneClientState.intelList.size() > 1) {
-            this.addRenderableWidget(Button.builder(Component.literal("< PREV DOSSIER"), b -> {
-                intelIndex = Math.max(0, intelIndex - 1);
-                this.rebuildWidgets();
-            }).bounds(cx, ly + LAPTOP_H - 30, 100, 18).build());
-
-            this.addRenderableWidget(Button.builder(Component.literal("NEXT DOSSIER >"), b -> {
-                intelIndex = Math.min(PhoneClientState.intelList.size() - 1, intelIndex + 1);
-                this.rebuildWidgets();
-            }).bounds(cx + cw - 100, ly + LAPTOP_H - 30, 100, 18).build());
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // 5. FULL-WIDTH USELESS DARKNET BLACK MARKET
-    // -----------------------------------------------------------------------
-    private void initDarknet(int cx, int cy, int cw) {
-        String[][] items = {
-                {"quantum_usb", "Quantum USB Drive (47TB Rickrolls)", "$777"},
-                {"tactical_brick", "Tactical Brick (Zero Damage)", "$250"},
-                {"rubber_duck", "Agent 47's Rubber Duck", "$470"},
-                {"ping_pong", "Certified Ping-Pong Paddle", "$500"},
-                {"luxury_dirt", "Suspiciously Expensive Dirt", "$999"},
-                {"broken_cloak", "Invisible Cloak (Broken)", "$1500"},
-                {"fake_resurrection", "Fake Resurrection Potion", "$2500"}
-        };
-        int y = cy + 16;
-        for (String[] it : items) {
-            this.addRenderableWidget(Button.builder(Component.literal("BUY " + it[2]), b ->
-                    ClientPlayNetworking.send(new PhonePayloads.BlackMarketBuyC2S(it[0]))
-            ).bounds(cx + cw - 64, y, 64, 18).build());
-            y += 22;
-        }
+        return targets;
     }
 
     @Override
@@ -313,41 +398,53 @@ public class HackerLaptopScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        // Dark translucent backdrop
-        g.fill(0, 0, this.width, this.height, 0x99030712);
+        long now = System.currentTimeMillis();
+        g.fill(0, 0, this.width, this.height, 0x9E030712);
 
-        // Outer metallic laptop bezel + emerald cyber glow border
+        // Outer metallic laptop bezel + emerald cyber glow
         g.fill(lx - 4, ly - 4, lx + LAPTOP_W + 4, ly + LAPTOP_H + 6, 0xFF1F2937);
         g.fill(lx - 2, ly - 2, lx + LAPTOP_W + 2, ly + LAPTOP_H + 2, 0xFF065F46);
         g.fill(lx, ly, lx + LAPTOP_W, ly + LAPTOP_H, 0xFF050A0E);
+
+        // Animated faint green scanline gliding down screen
+        int scanY = ly + 26 + (int) ((now / 28L) % (LAPTOP_H - 30));
+        g.fill(lx + SIDEBAR_W + 5, scanY, lx + LAPTOP_W, scanY + 2, 0x1A10B981);
 
         // Laptop bottom hinge lip
         g.fill(lx - 14, ly + LAPTOP_H + 4, lx + LAPTOP_W + 14, ly + LAPTOP_H + 10, 0xFF334155);
         g.fill(lx + LAPTOP_W / 2 - 24, ly + LAPTOP_H + 4, lx + LAPTOP_W / 2 + 24, ly + LAPTOP_H + 7, 0xFF10B981);
 
-        // Top cyber telemetry bar
+        // Top cyber telemetry bar (STRICT non-overlapping spacing!)
         g.fill(lx, ly, lx + LAPTOP_W, ly + 24, 0xFF0B1319);
         g.fill(lx, ly + 24, lx + LAPTOP_W, ly + 25, 0xFF10B981);
 
-        // Pulsing status dot + OS title
-        boolean blink = ((System.currentTimeMillis() / 500L) % 2L) == 0;
-        g.fill(lx + 10, ly + 9, lx + 16, ly + 15, blink ? 0xFF10B981 : 0xFF065F46);
-        g.drawString(this.font, "AGENT-DECK // ROOT@ICA-TOR", lx + 22, ly + 9, 0xFF34D399, false);
-        g.drawString(this.font, "BANK: $" + PhoneClientState.bankBalance + "  |  " + PhoneClientState.nowClock(),
-                lx + LAPTOP_W - 156, ly + 9, 0xFF38BDF8, false);
+        boolean blink = ((now / 500L) % 2L) == 0;
+        g.fill(lx + 8, ly + 9, lx + 14, ly + 15, blink ? 0xFF10B981 : 0xFF065F46);
+        g.drawString(this.font, "AGENT-DECK v3.0", lx + 18, ly + 8, 0xFF34D399, false);
 
-        // Left sidebar divider
-        g.fill(lx + SIDEBAR_W + 4, ly + 25, lx + SIDEBAR_W + 5, ly + LAPTOP_H, 0xFF134E4A);
-        g.fill(lx, ly + 25, lx + SIDEBAR_W + 4, ly + LAPTOP_H, 0xFF071014);
+        String rightInfo = "$" + PhoneClientState.bankBalance + " | " + PhoneClientState.nowClock();
+        int rightW = this.font.width(rightInfo);
+        g.drawString(this.font, rightInfo, lx + LAPTOP_W - 28 - rightW, ly + 8, 0xFF38BDF8, false);
 
-        int cx = lx + SIDEBAR_W + 12;
-        int cy = ly + 32;
-        int cw = LAPTOP_W - SIDEBAR_W - 22;
+        // Left sidebar background & animated CPU/VPN telemetry bar
+        g.fill(lx, ly + 25, lx + SIDEBAR_W + 2, ly + LAPTOP_H, 0xFF071014);
+        g.fill(lx + SIDEBAR_W + 2, ly + 25, lx + SIDEBAR_W + 3, ly + LAPTOP_H, 0xFF134E4A);
+
+        int cpuPct = 34 + (int) (Math.abs(Math.sin(now / 650.0)) * 48);
+        g.drawString(this.font, "TOR: ON", lx + 8, ly + LAPTOP_H - 54, 0xFF10B981, false);
+        g.drawString(this.font, "CPU " + cpuPct + "%", lx + 8, ly + LAPTOP_H - 43, 0xFF64748B, false);
+        g.fill(lx + 8, ly + LAPTOP_H - 32, lx + SIDEBAR_W - 6, ly + LAPTOP_H - 29, 0xFF1E293B);
+        g.fill(lx + 8, ly + LAPTOP_H - 32, lx + 8 + (int) ((SIDEBAR_W - 14) * (cpuPct / 100.0)), ly + LAPTOP_H - 29, 0xFF10B981);
+
+        int cx = lx + SIDEBAR_W + 10;
+        int cy = ly + 30;
+        int cw = LAPTOP_W - SIDEBAR_W - 18;
 
         switch (currentModule) {
             case SHELL -> renderShell(g, cx, cy, cw);
             case CCTV -> renderCctv(g, cx, cy, cw);
             case EXPLOIT -> renderExploit(g, cx, cy, cw);
+            case HITMAN -> renderHitman(g, cx, cy, cw);
             case INTEL -> renderIntel(g, cx, cy, cw);
             case DARKNET -> renderDarknet(g, cx, cy, cw);
         }
@@ -357,33 +454,33 @@ public class HackerLaptopScreen extends Screen {
 
     private void renderShell(GuiGraphics g, int cx, int cy, int cw) {
         int boxTop = cy + 20;
-        int boxBot = ly + LAPTOP_H - 36;
+        int boxBot = ly + LAPTOP_H - 31;
         g.fill(cx, boxTop, cx + cw, boxBot, 0xFF020806);
         g.fill(cx, boxTop, cx + cw, boxTop + 1, 0xFF065F46);
         g.fill(cx, boxBot - 1, cx + cw, boxBot, 0xFF065F46);
 
-        int maxLines = (boxBot - boxTop - 10) / 11;
+        int maxLines = (boxBot - boxTop - 8) / 11;
         List<String> log = PhoneClientState.laptopTerminalLog;
         int start = Math.max(0, log.size() - maxLines);
-        int y = boxTop + 6;
+        int y = boxTop + 5;
         for (int i = start; i < log.size(); i++) {
             String line = log.get(i);
             int col = 0xFF34D399;
-            if (line.startsWith("[ERR]")) col = 0xFFF87171;
-            else if (line.startsWith("[SCAN]") || line.startsWith("  ")) col = 0xFF38BDF8;
-            else if (line.startsWith("root@ica")) col = 0xFFFBBF24;
-            g.drawString(this.font, clip(line, cw - 10), cx + 6, y, col, false);
+            if (line.startsWith("[ERR]") || line.startsWith("[BREACH FAILED]")) col = 0xFFF87171;
+            else if (line.startsWith("[NMAP]") || line.startsWith("[HOST]") || line.startsWith("[PORT") || line.startsWith("[PROBE]") || line.startsWith("  ")) col = 0xFF38BDF8;
+            else if (line.startsWith("root@ica") || line.startsWith("[ICA]")) col = 0xFFFBBF24;
+            g.drawString(this.font, clip(line, cw - 10), cx + 5, y, col, false);
             y += 11;
         }
     }
 
     private void renderCctv(GuiGraphics g, int cx, int cy, int cw) {
-        g.drawString(this.font, "SURVEILLANCE MATRIX (" + PhoneClientState.cameras.size() + " CAMERAS ONLINE)", cx, cy, 0xFF34D399, false);
-        if (PhoneClientState.cctvActive) cy += 24;
+        g.drawString(this.font, clip("SURVEILLANCE MATRIX (" + PhoneClientState.cameras.size() + " CAMS · NON-SPECTATOR)", cw), cx, cy, 0xFF34D399, false);
+        if (PhoneClientState.cctvActive) cy += 22;
         if (PhoneClientState.cameras.isEmpty()) {
-            g.fill(cx, cy + 20, cx + cw, cy + 72, 0xFF0B1319);
-            g.drawString(this.font, "NO SECURITY CAMERAS DETECTED ON NETWORK.", cx + 10, cy + 34, 0xFF94A3B8, false);
-            g.drawString(this.font, "Place Security Camera blocks in the world to hijack them!", cx + 10, cy + 48, 0xFF64748B, false);
+            g.fill(cx, cy + 18, cx + cw, cy + 70, 0xFF0B1319);
+            g.drawString(this.font, "NO SECURITY CAMERAS ONLINE.", cx + 8, cy + 30, 0xFF94A3B8, false);
+            g.drawString(this.font, "Place 3D Security Cameras to hijack them!", cx + 8, cy + 46, 0xFF64748B, false);
             return;
         }
         int shown = 0;
@@ -393,90 +490,102 @@ public class HackerLaptopScreen extends Screen {
             int row = shown / 2;
             int cardW = (cw - 6) / 2;
             int bx = cx + col * (cardW + 6);
-            int by = cy + 16 + row * 46;
-            g.fill(bx, by, bx + cardW, by + 42, 0xFF0B1917);
+            int by = cy + 16 + row * 48;
+            g.fill(bx, by, bx + cardW, by + 44, 0xFF0B1917);
             g.fill(bx, by, bx + cardW, by + 1, 0xFF10B981);
-            g.drawString(this.font, "● " + cam.id(), bx + 6, by + 6, 0xFF34D399, false);
-            g.drawString(this.font, cam.x() + ", " + cam.y() + ", " + cam.z(), bx + cardW - 64, by + 6, 0xFF94A3B8, false);
+            g.drawString(this.font, clip("● " + cam.id(), cardW - 10), bx + 5, by + 4, 0xFF34D399, false);
+            g.drawString(this.font, clip("XYZ: " + cam.x() + ", " + cam.y() + ", " + cam.z(), cardW - 10), bx + 5, by + 13, 0xFF94A3B8, false);
             shown++;
         }
     }
 
     private void renderExploit(GuiGraphics g, int cx, int cy, int cw) {
-        g.drawString(this.font, "WATCH DOGS ACTIVE EXPLOIT DECK", cx, cy, 0xFF34D399, false);
-        g.drawString(this.font, "TARGET NETWORK NODES (TRACE GPS / REMOTE BANK SIPHON):", cx, cy + 40, 0xFF38BDF8, false);
+        g.drawString(this.font, clip("WATCH DOGS EXPLOIT SUITE (LAPTOP EXCLUSIVE)", cw), cx, cy, 0xFF34D399, false);
+        g.drawString(this.font, clip("TARGETS (GPS TRACE = LAPTOP ONLY | SIPHON = $150):", cw), cx, cy + 40, 0xFF38BDF8, false);
 
-        String self = (this.minecraft != null && this.minecraft.player != null)
-                ? this.minecraft.player.getGameProfile().name() : "";
-        List<String> targets = new ArrayList<>();
-        for (String p : PhoneClientState.contacts) {
-            if (!p.equals(self)) targets.add(p);
-        }
-        if (targets.isEmpty() && !self.isEmpty()) targets.add(self);
-
-        int y = cy + 54;
+        List<String> targets = getTargetList();
+        int y = cy + 52;
         int shown = 0;
         for (String target : targets) {
             if (shown >= 5) break;
-            g.fill(cx, y, cx + cw, y + 18, 0xFF0B1319);
-            g.drawString(this.font, "> " + target, cx + 6, y + 5, 0xFFE2E8F0, false);
+            g.fill(cx, y, cx + cw - 142, y + 18, 0xFF0B1319);
+            g.drawString(this.font, clip("> " + target, cw - 150), cx + 5, y + 5, 0xFFE2E8F0, false);
+            y += 22;
+            shown++;
+        }
+
+        g.fill(cx, ly + LAPTOP_H - 25, cx + cw, ly + LAPTOP_H - 7, 0xFF0A1914);
+        g.drawString(this.font, clip("STATUS: " + PhoneClientState.lastHackStatus, cw - 10), cx + 5, ly + LAPTOP_H - 20, 0xFFFBBF24, false);
+    }
+
+    private void renderHitman(GuiGraphics g, int cx, int cy, int cw) {
+        g.drawString(this.font, clip("ICA CONTRACT DISPATCH // HIRE HITMEN", cw), cx, cy, 0xFFEF4444, false);
+        g.drawString(this.font, clip("NPC HIT: Spawns Agent 47 | BOUNTY: Pays player killer", cw), cx, cy + 13, 0xFF94A3B8, false);
+
+        List<String> targets = getTargetList();
+        int y = cy + 32;
+        int shown = 0;
+        for (String target : targets) {
+            if (shown >= 5) break;
+            g.fill(cx, y, cx + cw - 158, y + 18, 0xFF1A0B0E);
+            g.drawString(this.font, clip("TARGET: " + target, cw - 166), cx + 5, y + 5, 0xFFFCA5A5, false);
             y += 23;
             shown++;
         }
 
-        // Last exploit status banner at bottom
-        g.fill(cx, ly + LAPTOP_H - 28, cx + cw, ly + LAPTOP_H - 10, 0xFF0A1914);
-        g.drawString(this.font, clip("STATUS: " + PhoneClientState.lastHackStatus, cw - 10), cx + 6, ly + LAPTOP_H - 23, 0xFFFBBF24, false);
+        g.fill(cx, ly + LAPTOP_H - 25, cx + cw, ly + LAPTOP_H - 7, 0xFF1A0B0E);
+        g.drawString(this.font, clip("TIP: Terminal 'bounty <user> <amount>' sets custom reward!", cw - 10), cx + 5, ly + LAPTOP_H - 20, 0xFFFBBF24, false);
     }
 
     private void renderIntel(GuiGraphics g, int cx, int cy, int cw) {
         g.drawString(this.font, "ICA CLASSIFIED INTEL ARCHIVE", cx, cy, 0xFFF59E0B, false);
         if (PhoneClientState.intelList.isEmpty()) {
-            g.drawString(this.font, "No dossiers archived.", cx, cy + 22, 0xFF94A3B8, false);
+            g.drawString(this.font, "No dossiers archived.", cx, cy + 20, 0xFF94A3B8, false);
             return;
         }
         intelIndex = Math.max(0, Math.min(intelIndex, PhoneClientState.intelList.size() - 1));
         PhoneClientState.IntelEntry entry = PhoneClientState.intelList.get(intelIndex);
 
-        g.fill(cx, cy + 16, cx + cw, ly + LAPTOP_H - 38, 0xFF0B1319);
-        g.fill(cx, cy + 16, cx + cw, cy + 18, 0xFFF59E0B);
-        g.drawString(this.font, entry.classification() + "  [" + entry.time() + "]", cx + 8, cy + 24, 0xFFF59E0B, false);
-        g.drawString(this.font, entry.title(), cx + 8, cy + 38, 0xFFF8FAFC, false);
+        g.fill(cx, cy + 14, cx + cw, ly + LAPTOP_H - 32, 0xFF0B1319);
+        g.fill(cx, cy + 14, cx + cw, cy + 16, 0xFFF59E0B);
+        g.drawString(this.font, clip(entry.classification() + " [" + entry.time() + "]", cw - 14), cx + 6, cy + 22, 0xFFF59E0B, false);
+        g.drawString(this.font, clip(entry.title(), cw - 14), cx + 6, cy + 35, 0xFFF8FAFC, false);
 
-        int y = cy + 54;
-        for (String line : wrapText(entry.body(), cw - 18)) {
-            if (y > ly + LAPTOP_H - 48) break;
-            g.drawString(this.font, line, cx + 8, y, 0xFFCBD5E1, false);
+        int y = cy + 50;
+        for (String line : wrapText(entry.body(), cw - 16)) {
+            if (y > ly + LAPTOP_H - 44) break;
+            g.drawString(this.font, line, cx + 6, y, 0xFFCBD5E1, false);
             y += 11;
         }
     }
 
     private void renderDarknet(GuiGraphics g, int cx, int cy, int cw) {
-        g.drawString(this.font, "ICA DARKNET // 100% CERTIFIED USELESS CONTRABAND", cx, cy, 0xFFEF4444, false);
+        g.drawString(this.font, clip("ICA DARKNET // 100% CERTIFIED USELESS ITEMS", cw), cx, cy, 0xFFEF4444, false);
         String[][] items = {
-                {"Quantum USB Drive", "47 TB of encrypted Rickrolls"},
-                {"Tactical Brick", "Aerodynamic masonry. Does nothing."},
-                {"Agent 47's Rubber Duck", "Squeaks ominously. Strictly decorative."},
-                {"Certified Ping-Pong Paddle", "I'm nice at ping pong."},
-                {"Suspiciously Expensive Dirt", "Artisanal organic soil."},
-                {"Invisible Cloak (Broken)", "Just an empty tunic. Zero stealth."},
-                {"Fake Resurrection Potion", "Definitely won't revive anyone."}
+                {"Quantum USB Drive", "47TB Rickrolls"},
+                {"Tactical Brick", "Does literally nothing"},
+                {"Agent 47's Rubber Duck", "Squeaks ominously"},
+                {"Ping-Pong Paddle", "I'm nice at ping pong"},
+                {"Expensive Dirt", "Artisanal organic soil"},
+                {"Broken Invis Cloak", "Zero stealth"},
+                {"Fake Revive Potion", "Tastes like pond water"}
         };
         int y = cy + 16;
+        int textBoxW = cw - 66;
         for (String[] it : items) {
-            g.fill(cx, y, cx + cw - 68, y + 18, 0xFF140B10);
-            g.drawString(this.font, it[0] + " - " + it[1], cx + 5, y + 5, 0xFFE2E8F0, false);
+            g.fill(cx, y, cx + textBoxW, y + 18, 0xFF140B10);
+            g.drawString(this.font, clip(it[0] + " - " + it[1], textBoxW - 8), cx + 4, y + 5, 0xFFE2E8F0, false);
             y += 22;
         }
     }
 
     private String clip(String s, int maxPx) {
-        if (this.font.width(s) <= maxPx) return s;
+        if (maxPx <= 10 || this.font.width(s) <= maxPx) return s;
         String out = s;
-        while (!out.isEmpty() && this.font.width(out + "...") > maxPx) {
+        while (!out.isEmpty() && this.font.width(out + "..") > maxPx) {
             out = out.substring(0, out.length() - 1);
         }
-        return out + "...";
+        return out + "..";
     }
 
     private List<String> wrapText(String text, int maxPx) {

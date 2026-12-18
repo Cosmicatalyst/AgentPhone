@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -78,8 +80,17 @@ public class AgentPhoneMod implements ModInitializer {
         ATM_BLOCK = registerBlock("atm", AtmBlock::new, 3.0f);
         ATM_ITEM = registerBlockItem("atm", ATM_BLOCK);
 
-        SECURITY_CAMERA_BLOCK = registerBlock("security_camera", SecurityCameraBlock::new, 1.5f);
-        SECURITY_CAMERA_ITEM = registerBlockItem("security_camera", SECURITY_CAMERA_BLOCK);
+        {
+            Identifier cid = Identifier.fromNamespaceAndPath(MOD_ID, "security_camera");
+            ResourceKey<Block> cbKey = ResourceKey.create(Registries.BLOCK, cid);
+            BlockBehaviour.Properties cbProps = BlockBehaviour.Properties.of()
+                    .setId(cbKey)
+                    .strength(1.5f)
+                    .sound(SoundType.METAL)
+                    .noOcclusion();
+            SECURITY_CAMERA_BLOCK = Registry.register(BuiltInRegistries.BLOCK, cbKey, new SecurityCameraBlock(cbProps));
+            SECURITY_CAMERA_ITEM = registerBlockItem("security_camera", SECURITY_CAMERA_BLOCK);
+        }
 
         {
             Identifier lid = Identifier.fromNamespaceAndPath(MOD_ID, "hacker_laptop");
@@ -142,6 +153,9 @@ public class AgentPhoneMod implements ModInitializer {
                     PhoneServerManager.syncContactsAll(server);
                 })
         );
+
+        ServerTickEvents.END_SERVER_TICK.register(PhoneServerManager::tickServer);
+        ServerLivingEntityEvents.AFTER_DEATH.register(PhoneServerManager::onEntityDeath);
 
         // Director & Player commands
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -270,6 +284,6 @@ public class AgentPhoneMod implements ModInitializer {
             );
         });
 
-        LOGGER.info("AgentPhone v2.1.0 initialized — Phone OS + 3D Hacker Laptop + ATM + Security Cameras + Watch Dogs Hacking + Darknet!");
+        LOGGER.info("AgentPhone v3.0.0 initialized — 3D Hacker Laptop, Hard Animated Hacking, ICA Hitmen, 3D CCTV (Non-Spectator) & Phone OS!");
     }
 }

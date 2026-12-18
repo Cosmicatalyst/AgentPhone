@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,9 +18,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class SecurityCameraBlock extends Block {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final VoxelShape SHAPE_NORTH = Block.box(4.5, 4.5, 3.0, 11.5, 11.5, 16.0);
+    private static final VoxelShape SHAPE_SOUTH = Block.box(4.5, 4.5, 0.0, 11.5, 11.5, 13.0);
+    private static final VoxelShape SHAPE_WEST  = Block.box(3.0, 4.5, 4.5, 16.0, 11.5, 11.5);
+    private static final VoxelShape SHAPE_EAST  = Block.box(0.0, 4.5, 4.5, 13.0, 11.5, 11.5);
 
     public SecurityCameraBlock(Properties properties) {
         super(properties);
@@ -34,6 +41,16 @@ public class SecurityCameraBlock extends Block {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         return this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (state.getValue(FACING)) {
+            case SOUTH -> SHAPE_SOUTH;
+            case WEST  -> SHAPE_WEST;
+            case EAST  -> SHAPE_EAST;
+            default    -> SHAPE_NORTH;
+        };
     }
 
     @Override

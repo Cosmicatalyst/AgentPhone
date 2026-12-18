@@ -1,8 +1,100 @@
 {
-  "parent": "minecraft:block/orientable",
+  "credit": "AgentPhone 3D Wall-Mounted CCTV Security Camera",
   "textures": {
-    "top": "agentphone:block/security_camera_side",
+    "particle": "agentphone:block/security_camera_side",
     "front": "agentphone:block/security_camera_front",
-    "side": "agentphone:block/security_camera_side"
+    "side": "agentphone:block/security_camera_side",
+    "metal": "agentphone:block/laptop_chassis"
+  },
+  "elements": [
+    {
+      "name": "wall_plate",
+      "from": [5.5, 5.5, 14.8],
+      "to": [10.5, 10.5, 16.0],
+      "faces": {
+        "north": { "uv": [2, 2, 14, 14], "texture": "#metal" },
+        "east":  { "uv": [0, 2, 3, 14],  "texture": "#metal" },
+        "south": { "uv": [2, 2, 14, 14], "texture": "#metal" },
+        "west":  { "uv": [0, 2, 3, 14],  "texture": "#metal" },
+        "up":    { "uv": [2, 0, 14, 3],  "texture": "#metal" },
+        "down":  { "uv": [2, 0, 14, 3],  "texture": "#metal" }
+      }
+    },
+    {
+      "name": "pivot_arm",
+      "from": [7.0, 7.2, 11.2],
+      "to": [9.0, 9.0, 15.0],
+      "faces": {
+        "north": { "uv": [4, 4, 10, 10], "texture": "#metal" },
+        "east":  { "uv": [2, 4, 12, 9],  "texture": "#metal" },
+        "south": { "uv": [4, 4, 10, 10], "texture": "#metal" },
+        "west":  { "uv": [2, 4, 12, 9],  "texture": "#metal" },
+        "up":    { "uv": [4, 2, 10, 12], "texture": "#metal" },
+        "down":  { "uv": [4, 2, 10, 12], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "camera_body",
+      "from": [5.2, 6.0, 4.6],
+      "to": [10.8, 10.4, 11.6],
+      "rotation": { "angle": -22.5, "axis": "x", "origin": [8, 8.2, 11.2] },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#metal" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "lens_barrel",
+      "from": [6.3, 6.7, 3.6],
+      "to": [9.7, 9.7, 4.7],
+      "rotation": { "angle": -22.5, "axis": "x", "origin": [8, 8.2, 11.2] },
+      "faces": {
+        "north": { "uv": [2, 2, 14, 14], "texture": "#front" },
+        "east":  { "uv": [0, 0, 3, 12],  "texture": "#metal" },
+        "south": { "uv": [2, 2, 14, 14], "texture": "#metal" },
+        "west":  { "uv": [0, 0, 3, 12],  "texture": "#metal" },
+        "up":    { "uv": [2, 0, 14, 3],  "texture": "#metal" },
+        "down":  { "uv": [2, 0, 14, 3],  "texture": "#metal" }
+      }
+    },
+    {
+      "name": "sun_hood",
+      "from": [4.9, 10.2, 3.0],
+      "to": [11.1, 11.0, 11.6],
+      "rotation": { "angle": -22.5, "axis": "x", "origin": [8, 8.2, 11.2] },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 3],  "texture": "#metal" },
+        "east":  { "uv": [0, 0, 16, 3],  "texture": "#side" },
+        "south": { "uv": [0, 0, 16, 3],  "texture": "#metal" },
+        "west":  { "uv": [0, 0, 16, 3],  "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [25, 140, 0],
+      "translation": [-1, 0, 0],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "thirdperson_righthand": {
+      "rotation": [60, 160, 0],
+      "translation": [0, 2, 1],
+      "scale": [0.55, 0.55, 0.55]
+    },
+    "firstperson_righthand": {
+      "rotation": [10, 145, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.55, 0.55, 0.55]
+    }
   }
 }

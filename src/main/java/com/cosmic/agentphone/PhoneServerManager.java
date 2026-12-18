@@ -12,14 +12,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.illager.Vindicator;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ItemLore;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +62,13 @@ public final class PhoneServerManager {
 
     public record CameraRecord(String id, ServerLevel level, BlockPos pos, Direction facing) {}
 
-    public record CctvReturnState(ServerLevel level, double x, double y, double z, float yaw, float pitch, GameType gameMode) {}
+    public record CctvReturnState(
+            ServerLevel level, double x, double y, double z, float yaw, float pitch,
+            boolean wasInvisible, boolean wasInvulnerable,
+            ServerLevel camLevel, UUID lensUuid, float baseYaw
+    ) {}
+
+    public record HitmanContract(UUID hirerId, String hirerName, UUID targetId, String targetName, int bounty, UUID npcUuid) {}
 
     private static final Map<UUID, CallSession> CALLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BALANCES = new ConcurrentHashMap<>();
@@ -62,7 +77,11 @@ public final class PhoneServerManager {
     private static final Map<BlockPos, Long> ATM_HACK_COOLDOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> SIPHON_COOLDOWN = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> BLACKOUT_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> HITMAN_COOLDOWN = new ConcurrentHashMap<>();
+    private static final Map<UUID, HitmanContract> ACTIVE_BOUNTIES = new ConcurrentHashMap<>(); // targetUuid -> contract
+    private static final Map<UUID, HitmanContract> ACTIVE_NPC_HITMEN = new ConcurrentHashMap<>(); // npcUuid -> contract
     private static final AtomicInteger CAM_SEQ = new AtomicInteger(1);
+    private static long serverTicks = 0L;
 
     // -----------------------------------------------------------------------
     // Sync Helpers
@@ -181,33 +200,171 @@ public final class PhoneServerManager {
             ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "CCTV OFFLINE", "Camera " + camId + " not found."));
             return;
         }
-        // Only save return state if not already inside another camera!
-        if (!CCTV_VIEWERS.containsKey(player.getUUID())) {
-            CCTV_VIEWERS.put(player.getUUID(), new CctvReturnState(
-                    (ServerLevel) player.level(),
-                    player.getX(), player.getY(), player.getZ(),
-                    player.getYRot(), player.getXRot(),
-                    player.gameMode()
-            ));
-        }
-        Direction dir = cam.facing();
-        double cx = cam.pos().getX() + 0.5 + dir.getStepX() * 0.65;
-        double cy = cam.pos().getY() - 0.85; // eye height ~1.62 puts camera lens right at block center!
-        double cz = cam.pos().getZ() + 0.5 + dir.getStepZ() * 0.65;
-        float yaw = dir.toYRot();
+        // Clean up previous lens if switching directly between cameras
+        CctvReturnState existing = CCTV_VIEWERS.get(player.getUUID());
+        ServerLevel origLevel = existing != null ? existing.level() : (ServerLevel) player.level();
+        double ox = existing != null ? existing.x() : player.getX();
+        double oy = existing != null ? existing.y() : player.getY();
+        double oz = existing != null ? existing.z() : player.getZ();
+        float oyaw = existing != null ? existing.yaw() : player.getYRot();
+        float opitch = existing != null ? existing.pitch() : player.getXRot();
+        boolean wasInv = existing != null ? existing.wasInvisible() : player.isInvisible();
+        boolean wasInvuln = existing != null ? existing.wasInvulnerable() : player.isInvulnerable();
 
-        player.setGameMode(GameType.SPECTATOR);
-        player.teleportTo(cam.level(), cx, cy, cz, Set.of(), yaw, 12.0f, false);
+        if (existing != null) {
+            Entity oldLens = existing.camLevel().getEntity(existing.lensUuid());
+            if (oldLens != null) oldLens.discard();
+        }
+
+        // Spawn invisible motorized CCTV lens entity (NO Spectator mode required!)
+        Direction dir = cam.facing();
+        double cx = cam.pos().getX() + 0.5 + dir.getStepX() * 0.55;
+        double cy = cam.pos().getY() - 1.05;
+        double cz = cam.pos().getZ() + 0.5 + dir.getStepZ() * 0.55;
+        float baseYaw = dir.toYRot();
+
+        ArmorStand lens = EntityType.ARMOR_STAND.create(cam.level(), EntitySpawnReason.COMMAND);
+        if (lens == null) {
+            ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "CCTV ERROR", "Failed to initialize lens feed."));
+            return;
+        }
+        lens.setPos(cx, cy, cz);
+        lens.setYRot(baseYaw);
+        lens.setYHeadRot(baseYaw);
+        lens.setXRot(18.0f);
+        lens.setInvisible(true);
+        lens.setNoGravity(true);
+        lens.setInvulnerable(true);
+        lens.setSilent(true);
+        cam.level().addFreshEntity(lens);
+
+        CCTV_VIEWERS.put(player.getUUID(), new CctvReturnState(
+                origLevel, ox, oy, oz, oyaw, opitch, wasInv, wasInvuln,
+                cam.level(), lens.getUUID(), baseYaw
+        ));
+
+        player.setInvisible(true);
+        player.setInvulnerable(true);
+        player.setCamera(lens); // Keeps exact Survival/Creative gamemode — NO Spectator mode!
         ServerPlayNetworking.send(player, new PhonePayloads.CctvStateS2C(true, cam.id() + " [" + cam.pos().getX() + ", " + cam.pos().getZ() + "]"));
-        ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "CCTV HIJACKED", "Live feed: " + cam.id() + " (Press [H] to exit)"));
+        ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "CCTV HIJACKED", "Live motorized feed: " + cam.id() + " ([H] or [SHIFT] to exit)"));
     }
 
     public static void exitCctv(ServerPlayer player) {
         CctvReturnState ret = CCTV_VIEWERS.remove(player.getUUID());
         if (ret == null) return;
+        player.setCamera(player);
+        Entity lens = ret.camLevel().getEntity(ret.lensUuid());
+        if (lens != null) lens.discard();
+        player.setInvisible(ret.wasInvisible());
+        player.setInvulnerable(ret.wasInvulnerable());
         player.teleportTo(ret.level(), ret.x(), ret.y(), ret.z(), Set.of(), ret.yaw(), ret.pitch(), false);
-        player.setGameMode(ret.gameMode());
         ServerPlayNetworking.send(player, new PhonePayloads.CctvStateS2C(false, ""));
+    }
+
+    public static void tickServer(MinecraftServer server) {
+        serverTicks++;
+
+        // 1. Motorized CCTV sweep + detect vanilla Shift-dismount from camera
+        if (!CCTV_VIEWERS.isEmpty()) {
+            List<ServerPlayer> toExit = new ArrayList<>();
+            for (Map.Entry<UUID, CctvReturnState> entry : CCTV_VIEWERS.entrySet()) {
+                ServerPlayer sp = server.getPlayerList().getPlayer(entry.getKey());
+                CctvReturnState st = entry.getValue();
+                if (sp == null) {
+                    Entity lens = st.camLevel().getEntity(st.lensUuid());
+                    if (lens != null) lens.discard();
+                    CCTV_VIEWERS.remove(entry.getKey());
+                    continue;
+                }
+                Entity lens = st.camLevel().getEntity(st.lensUuid());
+                if (lens == null || sp.getCamera() == sp) {
+                    toExit.add(sp);
+                } else {
+                    float sweep = st.baseYaw() + (float) (Math.sin(serverTicks * 0.025) * 26.0);
+                    lens.setYRot(sweep);
+                    lens.setYHeadRot(sweep);
+                    lens.setXRot(18.0f);
+                }
+            }
+            for (ServerPlayer sp : toExit) {
+                exitCctv(sp);
+            }
+        }
+
+        // 2. Keep hired ICA NPC Hitmen locked onto their contracted target!
+        if (serverTicks % 20 == 0 && !ACTIVE_NPC_HITMEN.isEmpty()) {
+            List<UUID> stale = new ArrayList<>();
+            for (Map.Entry<UUID, HitmanContract> entry : ACTIVE_NPC_HITMEN.entrySet()) {
+                HitmanContract c = entry.getValue();
+                ServerPlayer target = server.getPlayerList().getPlayer(c.targetId());
+                if (target == null || !target.isAlive()) continue;
+                Entity ent = null;
+                for (ServerLevel sl : server.getAllLevels()) {
+                    ent = sl.getEntity(entry.getKey());
+                    if (ent != null) break;
+                }
+                if (!(ent instanceof Vindicator hitman) || !hitman.isAlive()) {
+                    stale.add(entry.getKey());
+                    continue;
+                }
+                if (hitman.level() == target.level()) {
+                    hitman.setTarget(target);
+                }
+            }
+            for (UUID id : stale) ACTIVE_NPC_HITMEN.remove(id);
+        }
+    }
+
+    public static void onEntityDeath(LivingEntity dead, DamageSource source) {
+        MinecraftServer server = dead.level().getServer();
+        if (server == null) return;
+
+        // Case 1: Hired NPC Hitman was killed
+        HitmanContract deadNpc = ACTIVE_NPC_HITMEN.remove(dead.getUUID());
+        if (deadNpc != null) {
+            ServerPlayer hirer = server.getPlayerList().getPlayer(deadNpc.hirerId());
+            if (hirer != null) {
+                ServerPlayNetworking.send(hirer, new PhonePayloads.HackResultS2C(
+                        false, "ICA AGENT ELIMINATED", "Hitman targeting " + deadNpc.targetName() + " was neutralized."
+                ));
+            }
+            return;
+        }
+
+        // Case 2: A contracted target player died!
+        if (dead instanceof ServerPlayer victim) {
+            HitmanContract bounty = ACTIVE_BOUNTIES.remove(victim.getUUID());
+            if (bounty != null) {
+                Entity attacker = source.getEntity();
+                ServerPlayer hirer = server.getPlayerList().getPlayer(bounty.hirerId());
+                if (attacker instanceof ServerPlayer killer && !killer.getUUID().equals(victim.getUUID())) {
+                    int newBal = getBalance(killer.getUUID()) + bounty.bounty();
+                    BALANCES.put(killer.getUUID(), newBal);
+                    ServerPlayNetworking.send(killer, new PhonePayloads.BankSyncS2C(newBal, "CONTRACT PAID: +$" + bounty.bounty() + " FOR " + victim.getGameProfile().name()));
+                    ServerPlayNetworking.send(killer, new PhonePayloads.HackResultS2C(true, "CONTRACT FULFILLED!", "Wired $" + bounty.bounty() + " bounty to your account!"));
+                }
+                if (hirer != null) {
+                    ServerPlayNetworking.send(hirer, new PhonePayloads.HackResultS2C(true, "TARGET ELIMINATED", "ICA contract on " + victim.getGameProfile().name() + " fulfilled."));
+                }
+            }
+            // Dismiss any NPC hitman assigned to this target
+            List<UUID> finished = new ArrayList<>();
+            for (Map.Entry<UUID, HitmanContract> e : ACTIVE_NPC_HITMEN.entrySet()) {
+                if (e.getValue().targetId().equals(victim.getUUID())) {
+                    finished.add(e.getKey());
+                    for (ServerLevel sl : server.getAllLevels()) {
+                        Entity ent = sl.getEntity(e.getKey());
+                        if (ent != null) ent.discard();
+                    }
+                    ServerPlayer hirer = server.getPlayerList().getPlayer(e.getValue().hirerId());
+                    if (hirer != null) {
+                        ServerPlayNetworking.send(hirer, new PhonePayloads.HackResultS2C(true, "HITMAN MISSION COMPLETE", "Agent 47 eliminated " + victim.getGameProfile().name() + " and vanished."));
+                    }
+                }
+            }
+            for (UUID id : finished) ACTIVE_NPC_HITMEN.remove(id);
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -409,6 +566,115 @@ public final class PhoneServerManager {
                 }
                 sl.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0f, 0.55f);
                 ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "EMP BLACKOUT TRIGGERED", "24m power grid cut (" + affected + " target(s) blinded for 5s)"));
+            }
+            case "HIRE_HITMAN" -> {
+                if (server == null) return;
+                int fee = 500;
+                long now = System.currentTimeMillis();
+                long last = HITMAN_COOLDOWN.getOrDefault(player.getUUID(), 0L);
+                if (now - last < 30000L) {
+                    long rem = (30000L - (now - last)) / 1000L + 1;
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "ICA DISPATCH BUSY", "Next assassin available in " + rem + "s"));
+                    return;
+                }
+                int bal = getBalance(player.getUUID());
+                if (bal < fee) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "INSUFFICIENT FUNDS", "Hiring an ICA Hitman costs $" + fee + " (Balance: $" + bal + ")"));
+                    return;
+                }
+                ServerPlayer target = server.getPlayerList().getPlayerByName(pkt.target());
+                if (target == null || !(target.level() instanceof ServerLevel tLevel)) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "TARGET OFFLINE", "Cannot dispatch hitman to " + pkt.target()));
+                    return;
+                }
+                Vindicator hitman = EntityType.VINDICATOR.create(tLevel, EntitySpawnReason.COMMAND);
+                if (hitman == null) return;
+
+                double angle = Math.random() * Math.PI * 2.0;
+                double dist = 14.0 + Math.random() * 6.0;
+                int sx = (int) Math.round(target.getX() + Math.cos(angle) * dist);
+                int sz = (int) Math.round(target.getZ() + Math.sin(angle) * dist);
+                int sy = tLevel.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sx, sz);
+                if (Math.abs(sy - target.getY()) > 12) sy = target.blockPosition().getY();
+
+                hitman.setPos(sx + 0.5, sy, sz + 0.5);
+                hitman.setCustomName(Component.literal("§4[ICA HITMAN] Agent 47"));
+                hitman.setCustomNameVisible(true);
+                hitman.setPersistenceRequired();
+
+                // Dress in sleek black ICA tuxedo suit + combat blade
+                ItemStack suitChest = new ItemStack(Items.LEATHER_CHESTPLATE);
+                suitChest.set(DataComponents.DYED_COLOR, new DyedItemColor(0x111827));
+                ItemStack suitLegs = new ItemStack(Items.LEATHER_LEGGINGS);
+                suitLegs.set(DataComponents.DYED_COLOR, new DyedItemColor(0x0F172A));
+                ItemStack suitBoots = new ItemStack(Items.LEATHER_BOOTS);
+                suitBoots.set(DataComponents.DYED_COLOR, new DyedItemColor(0x090D16));
+                ItemStack blade = new ItemStack(Items.IRON_SWORD);
+                blade.set(DataComponents.CUSTOM_NAME, Component.literal("§cICA Combat Blade"));
+
+                hitman.setItemSlot(EquipmentSlot.CHEST, suitChest);
+                hitman.setItemSlot(EquipmentSlot.LEGS, suitLegs);
+                hitman.setItemSlot(EquipmentSlot.FEET, suitBoots);
+                hitman.setItemSlot(EquipmentSlot.MAINHAND, blade);
+                hitman.addEffect(new MobEffectInstance(MobEffects.SPEED, 6000, 0, false, false));
+                hitman.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 6000, 0, false, false));
+                hitman.setTarget(target);
+                tLevel.addFreshEntity(hitman);
+
+                HITMAN_COOLDOWN.put(player.getUUID(), now);
+                BALANCES.put(player.getUUID(), bal - fee);
+                ACTIVE_NPC_HITMEN.put(hitman.getUUID(), new HitmanContract(
+                        player.getUUID(), player.getGameProfile().name(),
+                        target.getUUID(), target.getGameProfile().name(), fee, hitman.getUUID()
+                ));
+
+                tLevel.playSound(null, target.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.45f, 1.4f);
+                ServerPlayNetworking.send(player, new PhonePayloads.BankSyncS2C(bal - fee, "ICA HITMAN DISPATCHED (-$" + fee + ")"));
+                ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "HITMAN DEPLOYED!", "Agent 47 is stalking " + target.getGameProfile().name() + "!"));
+                ServerPlayNetworking.send(target, new PhonePayloads.IntelPushS2C(
+                        "CONTRACT OPEN ON YOU",
+                        "An anonymous client paid $500 to dispatch an ICA Hitman to your location. Watch your back.",
+                        "RED ALERT // ICA"
+                ));
+            }
+            case "POST_BOUNTY" -> {
+                if (server == null) return;
+                String[] parts = pkt.target().split("\\|");
+                String targetName = parts[0].trim();
+                int bounty = 500;
+                if (parts.length >= 2) {
+                    try { bounty = Math.max(200, Math.min(5000, Integer.parseInt(parts[1].trim()))); } catch (NumberFormatException ignored) {}
+                }
+                int bal = getBalance(player.getUUID());
+                if (bal < bounty) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "INSUFFICIENT FUNDS", "Need $" + bounty + " to post ICA bounty."));
+                    return;
+                }
+                ServerPlayer target = server.getPlayerList().getPlayerByName(targetName);
+                if (target == null) {
+                    ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(false, "TARGET OFFLINE", targetName + " is not online."));
+                    return;
+                }
+                BALANCES.put(player.getUUID(), bal - bounty);
+                ACTIVE_BOUNTIES.put(target.getUUID(), new HitmanContract(
+                        player.getUUID(), player.getGameProfile().name(),
+                        target.getUUID(), target.getGameProfile().name(), bounty, null
+                ));
+                ServerPlayNetworking.send(player, new PhonePayloads.BankSyncS2C(bal - bounty, "POSTED $" + bounty + " BOUNTY ON " + target.getGameProfile().name()));
+                ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(true, "BOUNTY CONTRACT LIVE", "$" + bounty + " reward posted for " + target.getGameProfile().name() + "!"));
+
+                PhonePayloads.IntelPushS2C contractDossier = new PhonePayloads.IntelPushS2C(
+                        "ICA BOUNTY: " + target.getGameProfile().name().toUpperCase(),
+                        "ACTIVE HIT CONTRACT: Eliminate " + target.getGameProfile().name() + " to automatically receive $" + bounty + " wired straight to your Bank account!",
+                        "ICA CONTRACT // $" + bounty
+                );
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    if (!p.getUUID().equals(target.getUUID())) {
+                        ServerPlayNetworking.send(p, contractDossier);
+                    } else {
+                        ServerPlayNetworking.send(p, new PhonePayloads.HackResultS2C(false, "BOUNTY ON YOUR HEAD!", "Someone posted a $" + bounty + " hit contract on you!"));
+                    }
+                }
             }
             default -> {}
         }
