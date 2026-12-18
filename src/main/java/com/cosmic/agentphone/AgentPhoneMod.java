@@ -77,8 +77,17 @@ public class AgentPhoneMod implements ModInitializer {
         BURNER_PHONE = registerItem("burner_phone", p -> new AgentPhoneItem(p.stacksTo(1), true));
         CASH_BILL = registerItem("cash_bill", p -> new Item(p.stacksTo(64)));
 
-        ATM_BLOCK = registerBlock("atm", AtmBlock::new, 3.0f);
-        ATM_ITEM = registerBlockItem("atm", ATM_BLOCK);
+        {
+            Identifier aid = Identifier.fromNamespaceAndPath(MOD_ID, "atm");
+            ResourceKey<Block> abKey = ResourceKey.create(Registries.BLOCK, aid);
+            BlockBehaviour.Properties abProps = BlockBehaviour.Properties.of()
+                    .setId(abKey)
+                    .strength(3.0f)
+                    .sound(SoundType.METAL)
+                    .noOcclusion();
+            ATM_BLOCK = Registry.register(BuiltInRegistries.BLOCK, abKey, new AtmBlock(abProps));
+            ATM_ITEM = registerBlockItem("atm", ATM_BLOCK);
+        }
 
         {
             Identifier cid = Identifier.fromNamespaceAndPath(MOD_ID, "security_camera");

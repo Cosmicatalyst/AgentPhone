@@ -298,13 +298,14 @@ public class BreachMinigameScreen extends Screen {
         g.fill(bx - 3, by - 3, bx + BOX_W + 3, by + BOX_H + 3, borderCol);
         g.fill(bx, by, bx + BOX_W, by + BOX_H, 0xFF030B08);
 
-        // Animated Matrix Hex Rain background
+        // Animated Matrix Hex Rain background (use floorMod to prevent 64->32 bit negative wrap!)
         long tick = now / 90L;
+        int rainSpan = BOX_H - 42;
         for (int i = 0; i < rainOffsets.length; i++) {
             int rx = bx + 6 + i * 10;
             if (rx > bx + BOX_W - 12) break;
-            int ry = by + 28 + (int) (((rainOffsets[i] + tick * rainSpeeds[i]) % (BOX_H - 42)));
-            String ch = HEX_POOL[(i + (int) tick) % HEX_POOL.length].substring(0, 1);
+            int ry = by + 28 + Math.floorMod(rainOffsets[i] + tick * rainSpeeds[i], rainSpan);
+            String ch = HEX_POOL[Math.floorMod(i + tick, HEX_POOL.length)].substring(0, 1);
             g.drawString(this.font, ch, rx, ry, 0x2610B981, false);
         }
 
@@ -420,7 +421,7 @@ public class BreachMinigameScreen extends Screen {
             if (i < revealed || target.charAt(i) == ' ') {
                 glitch.append(target.charAt(i));
             } else {
-                glitch.append(chars.charAt((int) ((now / 40L + i * 7L) % chars.length())));
+                glitch.append(chars.charAt(Math.floorMod((now / 40L) + i * 7L, chars.length())));
             }
         }
         g.fill(bx + 24, by + 84, bx + BOX_W - 24, by + 146, ok ? 0xFF052E16 : 0xFF450A0A);

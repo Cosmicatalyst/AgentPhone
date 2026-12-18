@@ -1,8 +1,111 @@
 {
-  "parent": "minecraft:block/orientable",
+  "credit": "AgentPhone 3D Bank ATM Kiosk Model",
   "textures": {
-    "top": "agentphone:block/atm_top",
+    "particle": "agentphone:block/atm_side",
     "front": "agentphone:block/atm_front",
-    "side": "agentphone:block/atm_side"
+    "side": "agentphone:block/atm_side",
+    "top": "agentphone:block/atm_top",
+    "metal": "agentphone:block/laptop_chassis"
+  },
+  "elements": [
+    {
+      "name": "vault_base",
+      "from": [2, 0, 3],
+      "to": [14, 7.5, 15],
+      "faces": {
+        "north": { "uv": [0, 8, 16, 16], "texture": "#front" },
+        "east":  { "uv": [0, 8, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 8, 16, 16], "texture": "#side" },
+        "west":  { "uv": [0, 8, 16, 16], "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "keypad_shelf",
+      "from": [2, 7.5, 1.2],
+      "to": [14, 9.2, 15],
+      "faces": {
+        "north": { "uv": [0, 7, 16, 9],  "texture": "#metal" },
+        "east":  { "uv": [0, 7, 16, 9],  "texture": "#side" },
+        "south": { "uv": [0, 7, 16, 9],  "texture": "#side" },
+        "west":  { "uv": [0, 7, 16, 9],  "texture": "#side" },
+        "up":    { "uv": [0, 4, 16, 16], "texture": "#metal" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "upper_screen_core",
+      "from": [2, 9.2, 3.2],
+      "to": [14, 14.8, 15],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 8],  "texture": "#front" },
+        "east":  { "uv": [0, 1, 16, 7],  "texture": "#side" },
+        "south": { "uv": [0, 1, 16, 7],  "texture": "#side" },
+        "west":  { "uv": [0, 1, 16, 7],  "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "privacy_wing_left",
+      "from": [2, 9.2, 1.6],
+      "to": [3.1, 14.8, 3.2],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 10],  "texture": "#side" },
+        "east":  { "uv": [0, 0, 3, 10],  "texture": "#metal" },
+        "south": { "uv": [0, 0, 2, 10],  "texture": "#side" },
+        "west":  { "uv": [0, 0, 3, 10],  "texture": "#side" },
+        "up":    { "uv": [0, 0, 2, 3],   "texture": "#top" },
+        "down":  { "uv": [0, 0, 2, 3],   "texture": "#metal" }
+      }
+    },
+    {
+      "name": "privacy_wing_right",
+      "from": [12.9, 9.2, 1.6],
+      "to": [14, 14.8, 3.2],
+      "faces": {
+        "north": { "uv": [14, 0, 16, 10], "texture": "#side" },
+        "east":  { "uv": [0, 0, 3, 10],   "texture": "#side" },
+        "south": { "uv": [14, 0, 16, 10], "texture": "#side" },
+        "west":  { "uv": [0, 0, 3, 10],   "texture": "#metal" },
+        "up":    { "uv": [14, 0, 16, 3],  "texture": "#top" },
+        "down":  { "uv": [14, 0, 16, 3],  "texture": "#metal" }
+      }
+    },
+    {
+      "name": "top_canopy",
+      "from": [2, 14.8, 1.4],
+      "to": [14, 16, 15],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2],  "texture": "#top" },
+        "east":  { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "south": { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "west":  { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [26, 145, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.65, 0.65, 0.65]
+    },
+    "thirdperson_righthand": {
+      "rotation": [60, 160, 0],
+      "translation": [0, 2, 1],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 140, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.42, 0.42, 0.42]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.4, 0.4, 0.4]
+    }
   }
 }

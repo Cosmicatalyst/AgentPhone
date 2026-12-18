@@ -63,5 +63,5 @@ Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movi
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `agentphone-3.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
+2. Drop `agentphone-3.0.1.jar` into the `mods/` folder on **both the server and every player's client**.
 3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real cross-map encrypted voice calls and 3D speakerphone!
