@@ -50,12 +50,15 @@ public final class PhoneClientState {
     public static boolean cctvActive = false;
     public static String cctvLabel = "";
     public static String lastHackStatus = "READY — SELECT EXPLOIT";
+    public static String hackDifficulty = "NORMAL"; // EASY, NORMAL, HARD
+    public static String hackMode = "REALISTIC";    // REALISTIC (hexdump + root cmd) or ARCADE (hexdump + spacebar lock)
+    public static boolean vpnBoostActive = false;
     public static final List<String> laptopTerminalLog = new ArrayList<>();
 
     static {
-        laptopTerminalLog.add("AGENT-OS CYBER-DECK v3.0 // KERNEL 6.12-ICA");
+        laptopTerminalLog.add("AGENT-OS CYBER-DECK v3.1 // KERNEL 6.12-ICA");
         laptopTerminalLog.add("TOR ONION ROUTER CONNECTED [NODE: 192.168.47.1]");
-        laptopTerminalLog.add("TYPE 'help' OR 'nmap' TO BEGIN RECON.");
+        laptopTerminalLog.add("MODE: REALISTIC | DIFF: NORMAL (type 'help' to configure)");
     }
 
     public static void appendTerminal(String line) {

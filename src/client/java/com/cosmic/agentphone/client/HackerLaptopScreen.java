@@ -141,7 +141,9 @@ public class HackerLaptopScreen extends Screen {
         switch (cmd) {
             case "help", "?" -> {
                 PhoneClientState.appendTerminal("  nmap                    - scan subnet for agents & CCTV");
-                PhoneClientState.appendTerminal("  probe <target>          - inspect firewall ICE level");
+                PhoneClientState.appendTerminal("  vpn boost               - 3-hop TOR mask (-50% trace, +6s)");
+                PhoneClientState.appendTerminal("  difficulty easy|normal|hard - adjust breach difficulty");
+                PhoneClientState.appendTerminal("  mode realistic|arcade   - root-shell vs spacebar timing");
                 PhoneClientState.appendTerminal("  breach cctv <CAM-ID>    - crack ICE-1 & hijack camera");
                 PhoneClientState.appendTerminal("  breach atm              - crack ICE-2 & jackpot $500");
                 PhoneClientState.appendTerminal("  breach trace <player>   - crack ICE-3 & lock GPS");
@@ -151,6 +153,37 @@ public class HackerLaptopScreen extends Screen {
                 PhoneClientState.appendTerminal("  bounty <player> <amt>   - post player-claimable hit");
                 PhoneClientState.appendTerminal("  spoof <player> <msg>    - anonymous proxy SMS");
                 PhoneClientState.appendTerminal("  clear                   - wipe terminal log");
+            }
+            case "difficulty", "diff", "ice" -> {
+                if (parts.length < 2) {
+                    PhoneClientState.appendTerminal("[CFG] Current difficulty: " + PhoneClientState.hackDifficulty + " (usage: difficulty easy|normal|hard)");
+                } else {
+                    String d = parts[1].toUpperCase();
+                    if (d.equals("EASY") || d.equals("NORMAL") || d.equals("HARD")) {
+                        PhoneClientState.hackDifficulty = d;
+                        PhoneClientState.appendTerminal("[CFG] Firewall breach difficulty set to: " + d);
+                    } else {
+                        PhoneClientState.appendTerminal("[ERR] Choose: easy, normal, or hard.");
+                    }
+                }
+            }
+            case "mode" -> {
+                if (parts.length < 2) {
+                    PhoneClientState.appendTerminal("[CFG] Current breach mode: " + PhoneClientState.hackMode + " (usage: mode realistic|arcade)");
+                } else {
+                    String m = parts[1].toUpperCase();
+                    if (m.equals("REALISTIC") || m.equals("ARCADE")) {
+                        PhoneClientState.hackMode = m;
+                        PhoneClientState.appendTerminal("[CFG] Breach mode switched to: " + m
+                                + (m.equals("REALISTIC") ? " (Hexdump + Root Shell Override)" : " (Hexdump + Spacebar Lock)"));
+                    } else {
+                        PhoneClientState.appendTerminal("[ERR] Choose: realistic or arcade.");
+                    }
+                }
+            }
+            case "vpn", "proxy" -> {
+                PhoneClientState.vpnBoostActive = true;
+                PhoneClientState.appendTerminal("[TOR] 3-HOP ONION PROXY ARMED! Next breach: -50% ICE trace & +6s TTL.");
             }
             case "clear", "cls" -> PhoneClientState.laptopTerminalLog.clear();
             case "nmap", "scan" -> {
@@ -420,7 +453,7 @@ public class HackerLaptopScreen extends Screen {
 
         boolean blink = ((now / 500L) % 2L) == 0;
         g.fill(lx + 8, ly + 9, lx + 14, ly + 15, blink ? 0xFF10B981 : 0xFF065F46);
-        g.drawString(this.font, "AGENT-DECK v3.0", lx + 18, ly + 8, 0xFF34D399, false);
+        g.drawString(this.font, "AGENT-DECK v3.1", lx + 18, ly + 8, 0xFF34D399, false);
 
         String rightInfo = "$" + PhoneClientState.bankBalance + " | " + PhoneClientState.nowClock();
         int rightW = this.font.width(rightInfo);
@@ -467,7 +500,7 @@ public class HackerLaptopScreen extends Screen {
             String line = log.get(i);
             int col = 0xFF34D399;
             if (line.startsWith("[ERR]") || line.startsWith("[BREACH FAILED]")) col = 0xFFF87171;
-            else if (line.startsWith("[NMAP]") || line.startsWith("[HOST]") || line.startsWith("[PORT") || line.startsWith("[PROBE]") || line.startsWith("  ")) col = 0xFF38BDF8;
+            else if (line.startsWith("[NMAP]") || line.startsWith("[HOST]") || line.startsWith("[PORT") || line.startsWith("[PROBE]") || line.startsWith("[CFG]") || line.startsWith("[TOR]") || line.startsWith("  ")) col = 0xFF38BDF8;
             else if (line.startsWith("root@ica") || line.startsWith("[ICA]")) col = 0xFFFBBF24;
             g.drawString(this.font, clip(line, cw - 10), cx + 5, y, col, false);
             y += 11;
