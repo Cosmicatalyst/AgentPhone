@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import org.lwjgl.glfw.GLFW;
@@ -35,18 +36,19 @@ public class AgentPhoneClient implements ClientModInitializer {
                 "key.agentphone.hangup_call", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, cat
         ));
 
-        // Server -> Client packet handlers
+        // Server -> Client handlers
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.OpenPhoneS2C.TYPE, (pkt, ctx) ->
-                ctx.client().execute(() -> ctx.client().setScreen(new AgentPhoneScreen(pkt.burnerMode())))
+                ctx.client().execute(() -> {
+                    PhoneClientState.cameraMode = false;
+                    ctx.client().setScreen(new AgentPhoneScreen(pkt.initialTab(), pkt.atAtm()));
+                })
         );
 
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.ContactsSyncS2C.TYPE, (pkt, ctx) ->
                 ctx.client().execute(() -> {
                     PhoneClientState.contacts.clear();
                     PhoneClientState.contacts.addAll(pkt.players());
-                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
-                        screen.refreshIfOpen();
-                    }
+                    refreshScreen(ctx.client());
                 })
         );
 
@@ -54,9 +56,80 @@ public class AgentPhoneClient implements ClientModInitializer {
                 ctx.client().execute(() -> {
                     PhoneClientState.svcReady = pkt.svcInstalled();
                     PhoneClientState.loopbackActive = pkt.loopbackActive();
-                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
-                        screen.refreshIfOpen();
+                    refreshScreen(ctx.client());
+                })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.BankSyncS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.bankBalance = pkt.balance();
+                    if (!pkt.notice().isEmpty()) {
+                        PhoneClientState.bankNotice = pkt.notice();
+                        int col = pkt.notice().contains("INSUFFICIENT") || pkt.notice().contains("DECLINED") || pkt.notice().contains("NO CASH")
+                                ? 0xFFEF4444 : 0xFF10B981;
+                        PhoneClientState.showToast("ICA BANK", pkt.notice(), col, 120);
+                        if (ctx.client().player != null) {
+                            ctx.client().player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6f, col == 0xFF10B981 ? 1.6f : 0.6f);
+                        }
                     }
+                    refreshScreen(ctx.client());
+                })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.CamerasSyncS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.cameras.clear();
+                    for (String row : pkt.cameras()) {
+                        String[] parts = row.split("\\|");
+                        if (parts.length == 4) {
+                            try {
+                                PhoneClientState.cameras.add(new PhoneClientState.CameraEntry(
+                                        parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3])
+                                ));
+                            } catch (NumberFormatException ignored) {}
+                        }
+                    }
+                    refreshScreen(ctx.client());
+                })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.CctvStateS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.cctvActive = pkt.active();
+                    PhoneClientState.cctvLabel = pkt.camLabel();
+                    if (pkt.active()) {
+                        ctx.client().setScreen(null);
+                        if (ctx.client().player != null) {
+                            ctx.client().player.playSound(SoundEvents.BEACON_ACTIVATE, 0.55f, 1.5f);
+                        }
+                    } else if (ctx.client().player != null) {
+                        ctx.client().player.playSound(SoundEvents.BEACON_DEACTIVATE, 0.55f, 1.2f);
+                    }
+                })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.WaypointPushS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.addWaypoint(pkt.name(), pkt.x(), pkt.y(), pkt.z(), pkt.from(), true);
+                    PhoneClientState.showToast("GPS PIN // " + pkt.from(), pkt.name() + " (" + pkt.x() + ", " + pkt.z() + ")", 0xFF38BDF8, 140);
+                    if (ctx.client().player != null) {
+                        ctx.client().player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.8f);
+                    }
+                    refreshScreen(ctx.client());
+                })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.HackResultS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.lastHackStatus = pkt.title() + ": " + pkt.detail();
+                    PhoneClientState.showToast(pkt.title(), pkt.detail(), pkt.success() ? 0xFF10B981 : 0xFFEF4444, 150);
+                    if (ctx.client().player != null) {
+                        ctx.client().player.playSound(
+                                pkt.success() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.NOTE_BLOCK_BASS.value(),
+                                0.65f, pkt.success() ? 1.4f : 0.55f
+                        );
+                    }
+                    refreshScreen(ctx.client());
                 })
         );
 
@@ -66,9 +139,7 @@ public class AgentPhoneClient implements ClientModInitializer {
                     if (!pkt.outgoing() && ctx.client().player != null) {
                         ctx.client().player.playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.7f, 1.45f);
                     }
-                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
-                        screen.refreshIfOpen();
-                    }
+                    refreshScreen(ctx.client());
                 })
         );
 
@@ -101,7 +172,7 @@ public class AgentPhoneClient implements ClientModInitializer {
                                 ctx.client().player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7f, 0.6f);
                             }
                         }
-                        default -> { // ENDED / IDLE
+                        default -> {
                             PhoneClientState.callState = "IDLE";
                             PhoneClientState.callPeer = "";
                             PhoneClientState.callDisplay = "";
@@ -109,9 +180,7 @@ public class AgentPhoneClient implements ClientModInitializer {
                             PhoneClientState.showToast("CALL ENDED", "Encrypted line closed.", 0xFF64748B, 70);
                         }
                     }
-                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
-                        screen.refreshIfOpen();
-                    }
+                    refreshScreen(ctx.client());
                 })
         );
 
@@ -121,9 +190,7 @@ public class AgentPhoneClient implements ClientModInitializer {
                     if (ctx.client().player != null) {
                         ctx.client().player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.65f, 1.2f);
                     }
-                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
-                        screen.refreshIfOpen();
-                    }
+                    refreshScreen(ctx.client());
                 })
         );
 
@@ -131,11 +198,10 @@ public class AgentPhoneClient implements ClientModInitializer {
                 ctx.client().execute(() -> PhoneClientState.wipeLocalData(pkt.reason()))
         );
 
-        // Client Tick: keybinds, ringtone pulse, toast fade
+        // Client Tick: keybinds, ringtones, camera snap, CCTV exit
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (PhoneClientState.toastTicksLeft > 0) {
-                PhoneClientState.toastTicksLeft--;
-            }
+            if (PhoneClientState.toastTicksLeft > 0) PhoneClientState.toastTicksLeft--;
+            if (PhoneClientState.cameraFlashTicks > 0) PhoneClientState.cameraFlashTicks--;
 
             if (client.player != null) {
                 if ("RINGING_IN".equals(PhoneClientState.callState)) {
@@ -154,24 +220,48 @@ public class AgentPhoneClient implements ClientModInitializer {
             }
 
             while (openKey.consumeClick()) {
-                if (client.screen == null) {
-                    client.setScreen(new AgentPhoneScreen(false));
+                if (PhoneClientState.cameraMode) {
+                    PhoneClientState.cameraMode = false;
+                } else if (client.screen == null) {
+                    client.setScreen(new AgentPhoneScreen("HOME", false));
                 }
             }
+
             while (acceptKey.consumeClick()) {
-                if ("RINGING_IN".equals(PhoneClientState.callState)) {
+                if (PhoneClientState.cameraMode) {
+                    // [Y] snaps a real screenshot inside Phone Camera Mode!
+                    PhoneClientState.photosTaken++;
+                    PhoneClientState.cameraFlashTicks = 5;
+                    if (client.player != null) {
+                        client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.8f, 2.0f);
+                    }
+                    Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), msg ->
+                            PhoneClientState.showToast("PHOTO SAVED", "Saved to screenshots/ (#" + PhoneClientState.photosTaken + ")", 0xFF38BDF8, 100)
+                    );
+                } else if ("RINGING_IN".equals(PhoneClientState.callState)) {
                     ClientPlayNetworking.send(new PhonePayloads.CallActionC2S("ACCEPT", "", ""));
                 }
             }
+
             while (hangupKey.consumeClick()) {
-                if (!"IDLE".equals(PhoneClientState.callState)) {
+                if (PhoneClientState.cameraMode) {
+                    PhoneClientState.cameraMode = false;
+                    PhoneClientState.showToast("CAMERA CLOSED", "Returned to normal view.", 0xFF64748B, 60);
+                } else if (PhoneClientState.cctvActive) {
+                    ClientPlayNetworking.send(new PhonePayloads.HackActionC2S("EXIT_CAM", ""));
+                } else if (!"IDLE".equals(PhoneClientState.callState)) {
                     String act = "RINGING_IN".equals(PhoneClientState.callState) ? "DECLINE" : "HANGUP";
                     ClientPlayNetworking.send(new PhonePayloads.CallActionC2S(act, "", ""));
                 }
             }
         });
 
-        // HUD Overlay
         HudRenderCallback.EVENT.register(PhoneHudOverlay::render);
+    }
+
+    private static void refreshScreen(Minecraft client) {
+        if (client.screen instanceof AgentPhoneScreen screen) {
+            screen.refreshIfOpen();
+        }
     }
 }

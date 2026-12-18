@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "agentphone:block/security_camera" },
+    "facing=south": { "model": "agentphone:block/security_camera", "y": 180 },
+    "facing=west":  { "model": "agentphone:block/security_camera", "y": 270 },
+    "facing=east":  { "model": "agentphone:block/security_camera", "y": 90 }
+  }
+}

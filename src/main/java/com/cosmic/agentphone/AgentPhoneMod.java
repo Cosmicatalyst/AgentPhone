@@ -1,6 +1,8 @@
 package com.cosmic.agentphone;
 
 import com.cosmic.agentphone.net.PhonePayloads;
+import com.cosmic.agentphone.voice.AgentVoiceBridge;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -16,13 +18,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collection;
+import java.util.function.Function;
 
 public class AgentPhoneMod implements ModInitializer {
     public static final String MOD_ID = "agentphone";
@@ -30,41 +37,84 @@ public class AgentPhoneMod implements ModInitializer {
 
     public static Item AGENT_PHONE;
     public static Item BURNER_PHONE;
+    public static Item CASH_BILL;
 
-    private static Item registerItem(String name, boolean burner) {
+    public static Block ATM_BLOCK;
+    public static Item ATM_ITEM;
+    public static Block SECURITY_CAMERA_BLOCK;
+    public static Item SECURITY_CAMERA_ITEM;
+
+    private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
-        Item.Properties props = new Item.Properties().setId(key).stacksTo(1);
-        return Registry.register(BuiltInRegistries.ITEM, key, new AgentPhoneItem(props, burner));
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(new Item.Properties().setId(key)));
+    }
+
+    private static Block registerBlock(String name, Function<BlockBehaviour.Properties, Block> factory, float strength) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id);
+        BlockBehaviour.Properties props = BlockBehaviour.Properties.of()
+                .setId(key)
+                .strength(strength)
+                .sound(SoundType.METAL);
+        return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(props));
+    }
+
+    private static Item registerBlockItem(String name, Block block) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        Item.Properties props = new Item.Properties().setId(key).useBlockDescriptionPrefix();
+        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, props));
     }
 
     @Override
     public void onInitialize() {
-        AGENT_PHONE = registerItem("agent_phone", false);
-        BURNER_PHONE = registerItem("burner_phone", true);
+        AGENT_PHONE = registerItem("agent_phone", p -> new AgentPhoneItem(p.stacksTo(1), false));
+        BURNER_PHONE = registerItem("burner_phone", p -> new AgentPhoneItem(p.stacksTo(1), true));
+        CASH_BILL = registerItem("cash_bill", p -> new Item(p.stacksTo(64)));
+
+        ATM_BLOCK = registerBlock("atm", AtmBlock::new, 3.0f);
+        ATM_ITEM = registerBlockItem("atm", ATM_BLOCK);
+
+        SECURITY_CAMERA_BLOCK = registerBlock("security_camera", SecurityCameraBlock::new, 1.5f);
+        SECURITY_CAMERA_ITEM = registerBlockItem("security_camera", SECURITY_CAMERA_BLOCK);
 
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(AGENT_PHONE);
             entries.accept(BURNER_PHONE);
+            entries.accept(CASH_BILL);
+            entries.accept(ATM_ITEM);
+            entries.accept(SECURITY_CAMERA_ITEM);
         });
 
         PhonePayloads.register();
 
         // Client -> Server handlers
-        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.SendSmsC2S.TYPE, (payload, context) ->
-                context.server().execute(() -> PhoneServerManager.handleSendSms(context.player(), payload))
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.SendSmsC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleSendSms(ctx.player(), payload))
         );
-        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallActionC2S.TYPE, (payload, context) ->
-                context.server().execute(() -> PhoneServerManager.handleCallAction(context.player(), payload))
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallActionC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleCallAction(ctx.player(), payload))
         );
-        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallOptionC2S.TYPE, (payload, context) ->
-                context.server().execute(() -> PhoneServerManager.handleCallOption(context.player(), payload))
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallOptionC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleCallOption(ctx.player(), payload))
         );
-        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.BurnerWipeC2S.TYPE, (payload, context) ->
-                context.server().execute(() -> PhoneServerManager.handleBurnerWipe(context.player(), payload.destroyHeldBurner()))
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.BurnerWipeC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleBurnerWipe(ctx.player(), payload.destroyHeldBurner()))
+        );
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.BankActionC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleBankAction(ctx.player(), payload))
+        );
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.HackActionC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleHackAction(ctx.player(), payload))
+        );
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.BlackMarketBuyC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleBlackMarketBuy(ctx.player(), payload.itemId()))
+        );
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.ShareWaypointC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> PhoneServerManager.handleShareWaypoint(ctx.player(), payload))
         );
 
-        // Sync contacts on join/leave
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> PhoneServerManager.syncContactsAll(server))
         );
@@ -83,9 +133,39 @@ public class AgentPhoneMod implements ModInitializer {
                                 ServerPlayer sp = ctx.getSource().getPlayerOrException();
                                 sp.getInventory().add(new ItemStack(AGENT_PHONE));
                                 sp.getInventory().add(new ItemStack(BURNER_PHONE));
-                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Issued Tactical Agent Phone + Burner Phone."), false);
+                                sp.getInventory().add(new ItemStack(ATM_ITEM));
+                                sp.getInventory().add(new ItemStack(SECURITY_CAMERA_ITEM, 4));
+                                sp.getInventory().add(new ItemStack(CASH_BILL, 5));
+                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Issued full kit: Agent Phone, Burner Phone, ATM, 4x Security Cameras, $500 Cash!"), false);
                                 return 1;
                             })
+                    )
+                    .then(Commands.literal("money")
+                            .then(Commands.argument("target", EntityArgument.player())
+                                    .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                            .executes(ctx -> {
+                                                ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                                int amt = IntegerArgumentType.getInteger(ctx, "amount");
+                                                PhoneServerManager.setBalance(target, amt, "BANK BALANCE SET TO $" + amt);
+                                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Set " + target.getGameProfile().name() + "'s bank balance to $" + amt), false);
+                                                return 1;
+                                            })
+                                    )
+                            )
+                    )
+                    .then(Commands.literal("camname")
+                            .then(Commands.argument("name", StringArgumentType.greedyString())
+                                    .executes(ctx -> {
+                                        ServerPlayer sp = ctx.getSource().getPlayerOrException();
+                                        String name = StringArgumentType.getString(ctx, "name");
+                                        if (PhoneServerManager.renameNearestCamera(sp, name)) {
+                                            ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Renamed nearest Security Camera to: " + name), false);
+                                            return 1;
+                                        }
+                                        ctx.getSource().sendFailure(Component.literal("[AgentPhone] No Security Camera within 12 blocks."));
+                                        return 0;
+                                    })
+                            )
                     )
                     .then(Commands.literal("sms")
                             .then(Commands.argument("from", StringArgumentType.string())
@@ -155,14 +235,14 @@ public class AgentPhoneMod implements ModInitializer {
                     .then(Commands.literal("loopback")
                             .executes(ctx -> {
                                 ServerPlayer sp = ctx.getSource().getPlayerOrException();
-                                if (!com.cosmic.agentphone.voice.AgentVoiceBridge.isAvailable()) {
+                                if (!AgentVoiceBridge.isAvailable()) {
                                     ctx.getSource().sendFailure(Component.literal("[AgentPhone] Simple Voice Chat server is not active."));
                                     return 0;
                                 }
-                                boolean on = com.cosmic.agentphone.voice.AgentVoiceBridge.toggleLoopback(sp.getUUID());
+                                boolean on = AgentVoiceBridge.toggleLoopback(sp.getUUID());
                                 ServerPlayNetworking.send(sp, new PhonePayloads.VoiceStatusS2C(true, on));
                                 ctx.getSource().sendSuccess(() -> Component.literal(
-                                        on ? "[AgentPhone] Telephone Mic Loopback ON — speak into Simple Voice Chat to hear the 300-3400 Hz phone filter!"
+                                        on ? "[AgentPhone] Telephone Mic Loopback ON — speak to hear the 300-3400 Hz phone filter!"
                                            : "[AgentPhone] Telephone Mic Loopback OFF."
                                 ), false);
                                 return 1;
@@ -171,6 +251,6 @@ public class AgentPhoneMod implements ModInitializer {
             );
         });
 
-        LOGGER.info("AgentPhone initialized — clean open-source SMP phone ready!");
+        LOGGER.info("AgentPhone v2.0.0 initialized — Phone OS + ATM + Security Cameras + Watch Dogs Hacking + Darknet!");
     }
 }

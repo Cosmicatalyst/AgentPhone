@@ -1,37 +1,46 @@
-# AgentPhone — Clean Open-Source Minecraft 1.21.11 Fabric Phone Mod
+# AgentPhone v2.0.0 — Clean Open-Source Minecraft 1.21.11 Fabric Phone, ATM & Hacking Mod
 
 Built specifically for **Cosmic, Falltolizer, and Kazi's** Hitman-style SMP movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
 
-## Features
-- **Tactical Agent Phone (`agentphone:agent_phone`) & Burner Phone (`agentphone:burner_phone`)** — custom pixel-art items + right-click or press **`P`** anytime!
-- **Encrypted SMS (`MSG`):** Real-time player-to-player messaging, conversation history, unread counter, and crisp top-right **HUD pop-up toast notifications** + chime sound.
-- **Voice Calling (`CALL`) + Full Simple Voice Chat `2.6` Integration:**
-  - Dial any online player $\to$ pulsing **Incoming Call HUD banner** (`[Y] Accept`, `[H] Decline`) + ringtone audio + animated ICA waveform + live `MM:SS` call timer!
-  - **Real Telephone DSP Filter (`PHONE` / `HD`):** Real-time 300–3,400 Hz bandpass + earpiece compression so callers genuinely sound like a tactical cell phone across any distance or dimension!
-  - **3D Spatial Speakerphone (`SPK:ON`):** Radiates the caller's filtered voice around you in 3D positional audio (`14`-block radius) so nearby players can literally overhear the phone call mid-scene!
-  - **Call Mute (`MUTE`):** Mutes your outgoing phone mic while keeping normal local proximity chat.
-  - **Custom Volume Slider:** Adds an **`AgentPhone Calls`** slider inside Simple Voice Chat's **`V`** menu.
-  - **Solo Mic Test (`/phone loopback`):** Test the real telephone filter on your own mic solo before filming!
-- **Classified Intel Dossiers (`INTEL`):** Dark ICA-style mission briefing viewer for storyline reveals.
-- **Burner Mode (`BURN`):** Spoof your outgoing Caller ID & SMS handle (`GHOST-XXXX` or custom codename like `THE HANDLER`) + 1-click **`WIPE LOGS & BURN DEVICE`** (destroys held Burner Phone with shatter sound and purges local chats!).
+## What's Inside `v2.0.0`
+- **Crisp Pixel-Art Assets:** Rebuilt high-contrast shaded 16×16 pixel-art textures for the **Agent Phone**, **Burner Phone**, **$100 Cash Stack**, **ATM Block**, and **Security Camera Block**.
+- **Lock Screen + PIN Password + Live Timing:**
+  - Sleek tactical lock screen with live real-world clock (`HH:mm:ss`), date, and **Minecraft World Day & Time** (`DAY X · HH:MM MC`).
+  - Default PIN is **`0047`** — change your 4–6 digit PIN or lock/unlock anytime in the **`PIN`** app.
+- **ATM Block (`agentphone:atm`) + $100 Cash (`agentphone:cash_bill`) + Banking App (`BANK`):**
+  - Place an **ATM** anywhere and right-click it to open the Banking app.
+  - **Deposit** held `$100` bills into your account, **Withdraw** to physically dispense `$100` cash stacks out of the ATM (or into your inventory), and **Wire Transfer** money to any online player!
+- **Contacts App (`CONTACTS`):** Online agents + custom saved contacts with 1-tap `SMS` and `CALL` buttons.
+- **Map & Waypoints App (`MAP`):** Live GPS `(X, Y, Z)` readout, save/delete custom waypoints, persistent HUD distance tracker, and **Share Pin** to send coordinates straight to another player's phone!
+- **Tactical Camera App (`CAM`):** Full-screen 4K viewfinder HUD overlay — press **`Y`** to snap a real Minecraft screenshot (with white flash + shutter sound) and **`H`** to exit viewfinder mode.
+- **Watch Dogs Hacking Suite (`HACK`) + Security Camera Block (`agentphone:security_camera`):**
+  - Place **Security Cameras** anywhere (`CAM-01`, renameable with `/phone camname <name>`).
+  - **Hijack CCTV Feed:** Remotely jump into live Spectator CCTV vision inside any placed camera with a green scanline `● REC` HUD overlay (press **`H`** to safely snap back to your body, dimension, and gamemode!).
+  - **Jackpot Nearby ATM:** Hack the nearest ATM within 10 blocks (15s cooldown) to spit out **$500** (`5× $100` cash stacks) onto the floor!
+  - **Trace Target GPS:** Triangulate an online player's live `(X, Y, Z)` + distance and auto-pin them to your Map.
+- **Useless Dark-Web Black Market (`DARKNET`):** Comedic ICA Underground shop that charges real Bank `$` for 6 gloriously useless custom-lore gag items (*Tactical Brick*, *47's Rubber Duck*, *Certified Ping-Pong Paddle*, *Suspiciously Expensive Dirt*, *Broken Invisible Cloak*, and *Fake Resurrection Potion*).
+- **Encrypted SMS (`MSG`) + Full Simple Voice Chat `2.6` Calling (`CALL`):**
+  - Real-time **300–3,400 Hz telephone bandpass DSP** (`PHONE`/`HD` toggle), **3D Spatial Speakerphone (`SPK:ON`)**, **Call Mute (`MUTE`)**, custom SVC **`AgentPhone Calls`** volume slider, and solo mic test (`/phone loopback`).
+- **Classified Intel Dossiers (`INTEL`) & Burner Mode (`BURN`):** Storyline mission briefings + spoofed Caller ID (`GHOST-XXXX` / custom codename) + 1-click self-destruct wipe!
 
 ## Keybinds
 | Key | Action |
 |---|---|
 | `P` | Open Agent Phone |
-| `Y` | Quick-Accept Incoming Call |
-| `H` | Quick-Decline / Hang Up Call |
+| `Y` | Accept Incoming Call / **Take Photo** (in Camera viewfinder) |
+| `H` | Decline or Hang Up Call / **Exit Camera Viewfinder** / **Exit Hacked CCTV Feed** |
 
-## Director / Filming Commands (`/phone ...`)
-- `/phone give` — Gives yourself both the Tactical Agent Phone and Burner Phone.
-- `/phone sms "<FromName>" <target|@a> <message>` — Send a scripted SMS from an NPC/Handler!
-  - Example: `/phone sms "THE HANDLER" Cosmic Target has acquired the resurrection core.`
-- `/phone call "<FromName>" <target>` — Trigger a dramatic scripted incoming call from an NPC/Handler!
-- `/phone intel <target|@a> <Title> | <Body text>` — Push a live Classified Intel Dossier + HUD banner!
-  - Example: `/phone intel @a OPERATION LAZARUS | Falltolizer was last seen near the containment vault.`
-- `/phone burn <target>` — Remotely wipe & shatter a player's Burner Phone mid-scene!
+## Director & Utility Commands (`/phone ...`)
+- `/phone give` — Gives the full filming kit (Agent Phone, Burner Phone, ATM block, 4× Security Cameras, `$500` Cash).
+- `/phone money <player> <amount>` — Grant or deduct Bank `$` from a player.
+- `/phone camname <name>` — Rename your most recently placed Security Camera (e.g. `/phone camname VAULT-DOOR`).
+- `/phone sms "<FromName>" <target|@a> <message>` — Send a scripted SMS from an NPC/Handler.
+- `/phone call "<FromName>" <target>` — Trigger a scripted incoming call from an NPC/Handler.
+- `/phone intel <target|@a> <Title> | <Body text>` — Push a live Classified Intel Dossier + HUD banner.
+- `/phone burn <target>` — Remotely wipe & shatter a player's Burner Phone mid-scene.
+- `/phone loopback` — Solo-test the real-time Simple Voice Chat telephone filter on your own mic.
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `agentphone-1.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
-3. *(Optional, recommended)* Install **Simple Voice Chat** for real cross-map encrypted voice calls!
+2. Drop `agentphone-2.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
+3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real cross-map encrypted voice calls and 3D speakerphone!

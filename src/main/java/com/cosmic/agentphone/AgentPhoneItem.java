@@ -24,8 +24,8 @@ public class AgentPhoneItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-            PhoneServerManager.syncContactsTo(sp);
-            ServerPlayNetworking.send(sp, new PhonePayloads.OpenPhoneS2C(burner));
+            PhoneServerManager.syncAllTo(sp);
+            ServerPlayNetworking.send(sp, new PhonePayloads.OpenPhoneS2C(burner ? "BURN" : "HOME", false));
         }
         return InteractionResult.SUCCESS;
     }
