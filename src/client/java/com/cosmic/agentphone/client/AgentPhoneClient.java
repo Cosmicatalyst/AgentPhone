@@ -50,6 +50,16 @@ public class AgentPhoneClient implements ClientModInitializer {
                 })
         );
 
+        ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.VoiceStatusS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.svcReady = pkt.svcInstalled();
+                    PhoneClientState.loopbackActive = pkt.loopbackActive();
+                    if (ctx.client().screen instanceof AgentPhoneScreen screen) {
+                        screen.refreshIfOpen();
+                    }
+                })
+        );
+
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.ReceiveSmsS2C.TYPE, (pkt, ctx) ->
                 ctx.client().execute(() -> {
                     PhoneClientState.addSms(pkt.peerKey(), pkt.displayFrom(), pkt.text(), pkt.outgoing());
@@ -77,6 +87,8 @@ public class AgentPhoneClient implements ClientModInitializer {
                             PhoneClientState.callPeer = pkt.peerName();
                             PhoneClientState.callDisplay = pkt.displayLabel();
                             PhoneClientState.voiceLinked = pkt.voiceLinked();
+                            PhoneClientState.callMuted = false;
+                            PhoneClientState.callSpeaker = false;
                             PhoneClientState.callConnectedAtMs = System.currentTimeMillis();
                             if (ctx.client().player != null) {
                                 ctx.client().player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.3f);

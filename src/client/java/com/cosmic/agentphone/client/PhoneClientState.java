@@ -29,6 +29,11 @@ public final class PhoneClientState {
     public static String callPeer = "";
     public static String callDisplay = "";
     public static boolean voiceLinked = false;
+    public static boolean svcReady = false;
+    public static boolean loopbackActive = false;
+    public static boolean callMuted = false;
+    public static boolean callSpeaker = false;
+    public static boolean phoneFilter = true;
     public static long callConnectedAtMs = 0L;
 
     // Burner mode

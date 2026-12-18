@@ -57,6 +57,9 @@ public class AgentPhoneMod implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallActionC2S.TYPE, (payload, context) ->
                 context.server().execute(() -> PhoneServerManager.handleCallAction(context.player(), payload))
         );
+        ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.CallOptionC2S.TYPE, (payload, context) ->
+                context.server().execute(() -> PhoneServerManager.handleCallOption(context.player(), payload))
+        );
         ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.BurnerWipeC2S.TYPE, (payload, context) ->
                 context.server().execute(() -> PhoneServerManager.handleBurnerWipe(context.player(), payload.destroyHeldBurner()))
         );
@@ -148,6 +151,22 @@ public class AgentPhoneMod implements ModInitializer {
                                         return 1;
                                     })
                             )
+                    )
+                    .then(Commands.literal("loopback")
+                            .executes(ctx -> {
+                                ServerPlayer sp = ctx.getSource().getPlayerOrException();
+                                if (!com.cosmic.agentphone.voice.AgentVoiceBridge.isAvailable()) {
+                                    ctx.getSource().sendFailure(Component.literal("[AgentPhone] Simple Voice Chat server is not active."));
+                                    return 0;
+                                }
+                                boolean on = com.cosmic.agentphone.voice.AgentVoiceBridge.toggleLoopback(sp.getUUID());
+                                ServerPlayNetworking.send(sp, new PhonePayloads.VoiceStatusS2C(true, on));
+                                ctx.getSource().sendSuccess(() -> Component.literal(
+                                        on ? "[AgentPhone] Telephone Mic Loopback ON — speak into Simple Voice Chat to hear the 300-3400 Hz phone filter!"
+                                           : "[AgentPhone] Telephone Mic Loopback OFF."
+                                ), false);
+                                return 1;
+                            })
                     )
             );
         });

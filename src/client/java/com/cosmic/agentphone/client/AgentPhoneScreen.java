@@ -153,6 +153,32 @@ public class AgentPhoneScreen extends Screen {
             return;
         }
         if ("RINGING_OUT".equals(PhoneClientState.callState) || "ACTIVE".equals(PhoneClientState.callState)) {
+            if ("ACTIVE".equals(PhoneClientState.callState)) {
+                String muteLbl = PhoneClientState.callMuted ? "UNMUTE" : "MUTE";
+                addRenderableWidget(Button.builder(Component.literal(muteLbl), b -> {
+                    PhoneClientState.callMuted = !PhoneClientState.callMuted;
+                    ClientPlayNetworking.send(new PhonePayloads.CallOptionC2S("MUTE", PhoneClientState.callMuted));
+                    playClickSound();
+                    rebuildWidgets();
+                }).bounds(px + 12, py + PHONE_H - 118, 58, 20).build());
+
+                String spkLbl = PhoneClientState.callSpeaker ? "SPK:ON" : "SPK:OFF";
+                addRenderableWidget(Button.builder(Component.literal(spkLbl), b -> {
+                    PhoneClientState.callSpeaker = !PhoneClientState.callSpeaker;
+                    ClientPlayNetworking.send(new PhonePayloads.CallOptionC2S("SPEAKER", PhoneClientState.callSpeaker));
+                    playClickSound();
+                    rebuildWidgets();
+                }).bounds(px + 73, py + PHONE_H - 118, 58, 20).build());
+
+                String fltLbl = PhoneClientState.phoneFilter ? "PHONE" : "HD";
+                addRenderableWidget(Button.builder(Component.literal(fltLbl), b -> {
+                    PhoneClientState.phoneFilter = !PhoneClientState.phoneFilter;
+                    ClientPlayNetworking.send(new PhonePayloads.CallOptionC2S("FILTER", PhoneClientState.phoneFilter));
+                    playClickSound();
+                    rebuildWidgets();
+                }).bounds(px + 134, py + PHONE_H - 118, 58, 20).build());
+            }
+
             addRenderableWidget(Button.builder(Component.literal("END CALL"), b -> {
                 ClientPlayNetworking.send(new PhonePayloads.CallActionC2S("HANGUP", "", ""));
                 rebuildWidgets();
@@ -317,9 +343,14 @@ public class AgentPhoneScreen extends Screen {
         int cx = px + PHONE_W / 2;
         if ("IDLE".equals(PhoneClientState.callState)) {
             g.drawCenteredString(this.font, "ENCRYPTED VOICE DIALER", cx, py + 38, 0xFFE2E8F0);
+            String svcBanner = PhoneClientState.svcReady
+                    ? (PhoneClientState.loopbackActive ? "SVC: ACTIVE (MIC LOOPBACK ON)" : "Simple Voice Chat: READY")
+                    : "Simple Voice Chat: NOT DETECTED";
+            g.drawCenteredString(this.font, svcBanner, cx, py + PHONE_H - 52,
+                    PhoneClientState.svcReady ? 0xFF10B981 : 0xFF64748B);
             if (PhoneClientState.contacts.size() <= 1) {
                 g.drawCenteredString(this.font, "Waiting for other agents...", cx, py + 110, 0xFF64748B);
-                g.drawCenteredString(this.font, "Tip: /phone call HANDLER @p", cx, py + 126, 0xFF475569);
+                g.drawCenteredString(this.font, "Test mic filter: /phone loopback", cx, py + 126, 0xFF475569);
             }
             return;
         }
@@ -331,24 +362,31 @@ public class AgentPhoneScreen extends Screen {
             case "RINGING_OUT" -> "ESTABLISHING SECURE LINE...";
             default -> "CONNECTED  ·  " + PhoneClientState.formatCallDuration();
         };
-        g.drawCenteredString(this.font, statusLbl, cx, py + 58, statusColor);
-        g.drawCenteredString(this.font, PhoneClientState.callDisplay, cx, py + 84, 0xFFFFFFFF);
+        g.drawCenteredString(this.font, statusLbl, cx, py + 52, statusColor);
+        g.drawCenteredString(this.font, PhoneClientState.callDisplay, cx, py + 74, 0xFFFFFFFF);
 
         // Animated audio waveform bars
         long t = System.currentTimeMillis() / 90L;
         int bars = 13;
         int startX = cx - (bars * 9) / 2;
-        int baseY = py + 148;
+        int baseY = py + 126;
         for (int i = 0; i < bars; i++) {
             double wave = Math.abs(Math.sin((t + i * 1.4) * 0.45));
-            int bh = "ACTIVE".equals(PhoneClientState.callState) ? (6 + (int) (wave * 26)) : (4 + (int) (wave * 10));
-            g.fill(startX + i * 9, baseY - bh / 2, startX + i * 9 + 5, baseY + bh / 2, statusColor);
+            int bh = "ACTIVE".equals(PhoneClientState.callState)
+                    ? (PhoneClientState.callMuted ? 4 : (6 + (int) (wave * 24)))
+                    : (4 + (int) (wave * 10));
+            g.fill(startX + i * 9, baseY - bh / 2, startX + i * 9 + 5, baseY + bh / 2,
+                    PhoneClientState.callMuted ? 0xFFF59E0B : statusColor);
         }
 
-        String vc = PhoneClientState.voiceLinked
-                ? "Simple Voice Chat: ISOLATED GROUP"
-                : "Audio Mode: Visual / Discord Sync";
-        g.drawCenteredString(this.font, vc, cx, py + 186, 0xFF94A3B8);
+        String vc;
+        if (PhoneClientState.voiceLinked) {
+            vc = (PhoneClientState.callSpeaker ? "SVC: 3D SPEAKERPHONE" : "SVC: PRIVATE EARPIECE")
+                    + (PhoneClientState.phoneFilter ? " [300-3400Hz]" : " [HD]");
+        } else {
+            vc = PhoneClientState.svcReady ? "Scripted Call (SVC Ready for Players)" : "Audio: Visual / Discord Sync";
+        }
+        g.drawCenteredString(this.font, vc, cx, py + 158, 0xFF94A3B8);
     }
 
     private void renderIntelBody(GuiGraphics g) {

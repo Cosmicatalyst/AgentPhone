@@ -22,10 +22,12 @@ public final class PhonePayloads {
         PayloadTypeRegistry.playS2C().register(CallStateS2C.TYPE, CallStateS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(IntelPushS2C.TYPE, IntelPushS2C.CODEC);
         PayloadTypeRegistry.playS2C().register(BurnerWipeS2C.TYPE, BurnerWipeS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(VoiceStatusS2C.TYPE, VoiceStatusS2C.CODEC);
 
         // Client -> Server
         PayloadTypeRegistry.playC2S().register(SendSmsC2S.TYPE, SendSmsC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(CallActionC2S.TYPE, CallActionC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(CallOptionC2S.TYPE, CallOptionC2S.CODEC);
         PayloadTypeRegistry.playC2S().register(BurnerWipeC2S.TYPE, BurnerWipeC2S.CODEC);
     }
 
@@ -43,6 +45,16 @@ public final class PhonePayloads {
         public static final StreamCodec<RegistryFriendlyByteBuf, ContactsSyncS2C> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), ContactsSyncS2C::players,
                 list -> new ContactsSyncS2C(new ArrayList<>(list))
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record VoiceStatusS2C(boolean svcInstalled, boolean loopbackActive) implements CustomPacketPayload {
+        public static final Type<VoiceStatusS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "voice_status"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, VoiceStatusS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, VoiceStatusS2C::svcInstalled,
+                ByteBufCodecs.BOOL, VoiceStatusS2C::loopbackActive,
+                VoiceStatusS2C::new
         );
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
@@ -77,6 +89,16 @@ public final class PhonePayloads {
                 ByteBufCodecs.STRING_UTF8, CallActionC2S::targetName,
                 ByteBufCodecs.STRING_UTF8, CallActionC2S::callerAlias,
                 CallActionC2S::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record CallOptionC2S(String option, boolean enabled) implements CustomPacketPayload {
+        public static final Type<CallOptionC2S> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "call_option"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CallOptionC2S> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, CallOptionC2S::option,
+                ByteBufCodecs.BOOL, CallOptionC2S::enabled,
+                CallOptionC2S::new
         );
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }

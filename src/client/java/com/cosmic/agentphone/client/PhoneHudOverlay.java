@@ -45,15 +45,16 @@ public final class PhoneHudOverlay {
         }
         // 3. Active Call Pill (stays visible while filming!)
         else if ("ACTIVE".equals(PhoneClientState.callState)) {
-            int w = 210;
+            int w = 220;
             int h = 30;
             int x = sw - w - 10;
             g.fill(x, y, x + w, y + h, 0xDF0B0E14);
-            g.fill(x, y, x + 3, y + h, 0xFF10B981);
+            g.fill(x, y, x + 3, y + h, PhoneClientState.callMuted ? 0xFFF59E0B : 0xFF10B981);
             String dur = PhoneClientState.formatCallDuration();
-            String badge = PhoneClientState.voiceLinked ? "SVC LIVE" : "ENC LINK";
-            g.drawString(font, "● " + trim(font, PhoneClientState.callDisplay, 115) + "  " + dur, x + 10, y + 6, 0xFF6EE7B7, false);
-            g.drawString(font, badge + "  ·  [H] HANG UP", x + 10, y + 17, 0xFF94A3B8, false);
+            String mode = PhoneClientState.callMuted ? "MUTED"
+                    : (PhoneClientState.callSpeaker ? "3D SPEAKER" : (PhoneClientState.voiceLinked ? "SVC EARPIECE" : "ENC LINK"));
+            g.drawString(font, "● " + trim(font, PhoneClientState.callDisplay, 120) + "  " + dur, x + 10, y + 6, 0xFF6EE7B7, false);
+            g.drawString(font, mode + " · [H] END", x + 10, y + 17, 0xFF94A3B8, false);
             y += h + 6;
         }
 

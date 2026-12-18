@@ -47,6 +47,7 @@ public final class PhoneServerManager {
             names.add(p.getGameProfile().name());
         }
         ServerPlayNetworking.send(player, new PhonePayloads.ContactsSyncS2C(names));
+        ServerPlayNetworking.send(player, new PhonePayloads.VoiceStatusS2C(AgentVoiceBridge.isAvailable(), false));
     }
 
     public static void syncContactsAll(MinecraftServer server) {
@@ -55,8 +56,19 @@ public final class PhoneServerManager {
             names.add(p.getGameProfile().name());
         }
         PhonePayloads.ContactsSyncS2C pkt = new PhonePayloads.ContactsSyncS2C(names);
+        PhonePayloads.VoiceStatusS2C vpkt = new PhonePayloads.VoiceStatusS2C(AgentVoiceBridge.isAvailable(), false);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             ServerPlayNetworking.send(p, pkt);
+            ServerPlayNetworking.send(p, vpkt);
+        }
+    }
+
+    public static void handleCallOption(ServerPlayer player, PhonePayloads.CallOptionC2S pkt) {
+        switch (pkt.option()) {
+            case "MUTE" -> AgentVoiceBridge.setMuted(player.getUUID(), pkt.enabled());
+            case "SPEAKER" -> AgentVoiceBridge.setSpeakerphone(player.getUUID(), pkt.enabled());
+            case "FILTER" -> AgentVoiceBridge.setPhoneFilter(player.getUUID(), pkt.enabled());
+            default -> {}
         }
     }
 
@@ -132,7 +144,7 @@ public final class PhoneServerManager {
                 session.active = true;
                 if (session.callerId != null) {
                     ServerPlayer caller = server.getPlayerList().getPlayer(session.callerId);
-                    boolean linked = AgentVoiceBridge.connectCall(session.callerId, session.calleeId, session.callerDisplay);
+                    boolean linked = AgentVoiceBridge.connectCall(session.callerId, session.calleeId);
                     session.voiceLinked = linked;
                     ServerPlayNetworking.send(player, new PhonePayloads.CallStateS2C("ACTIVE", session.callerDisplay, session.callerDisplay, linked));
                     if (caller != null) {
