@@ -1,0 +1,8 @@
+{
+  "item.agentphone.agent_phone": "Tactical Agent Phone",
+  "item.agentphone.burner_phone": "Burner Phone",
+  "key.categories.agentphone": "AgentPhone",
+  "key.agentphone.open": "Open Agent Phone",
+  "key.agentphone.accept_call": "Accept Incoming Call",
+  "key.agentphone.hangup_call": "Decline / Hang Up Call"
+}

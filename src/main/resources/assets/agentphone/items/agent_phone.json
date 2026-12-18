@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "agentphone:item/agent_phone"
+  }
+}

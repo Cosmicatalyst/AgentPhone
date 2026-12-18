@@ -1,0 +1,124 @@
+package com.cosmic.agentphone.net;
+
+import com.cosmic.agentphone.AgentPhoneMod;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public final class PhonePayloads {
+    private PhonePayloads() {}
+
+    public static void register() {
+        // Server -> Client
+        PayloadTypeRegistry.playS2C().register(OpenPhoneS2C.TYPE, OpenPhoneS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(ContactsSyncS2C.TYPE, ContactsSyncS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(ReceiveSmsS2C.TYPE, ReceiveSmsS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(CallStateS2C.TYPE, CallStateS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(IntelPushS2C.TYPE, IntelPushS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(BurnerWipeS2C.TYPE, BurnerWipeS2C.CODEC);
+
+        // Client -> Server
+        PayloadTypeRegistry.playC2S().register(SendSmsC2S.TYPE, SendSmsC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(CallActionC2S.TYPE, CallActionC2S.CODEC);
+        PayloadTypeRegistry.playC2S().register(BurnerWipeC2S.TYPE, BurnerWipeC2S.CODEC);
+    }
+
+    public record OpenPhoneS2C(boolean burnerMode) implements CustomPacketPayload {
+        public static final Type<OpenPhoneS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "open_phone"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenPhoneS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, OpenPhoneS2C::burnerMode,
+                OpenPhoneS2C::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record ContactsSyncS2C(List<String> players) implements CustomPacketPayload {
+        public static final Type<ContactsSyncS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "contacts_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ContactsSyncS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), ContactsSyncS2C::players,
+                list -> new ContactsSyncS2C(new ArrayList<>(list))
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record SendSmsC2S(String targetName, String text, String senderAlias) implements CustomPacketPayload {
+        public static final Type<SendSmsC2S> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "send_sms"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SendSmsC2S> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, SendSmsC2S::targetName,
+                ByteBufCodecs.STRING_UTF8, SendSmsC2S::text,
+                ByteBufCodecs.STRING_UTF8, SendSmsC2S::senderAlias,
+                SendSmsC2S::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record ReceiveSmsS2C(String peerKey, String displayFrom, String text, boolean outgoing) implements CustomPacketPayload {
+        public static final Type<ReceiveSmsS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "receive_sms"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ReceiveSmsS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, ReceiveSmsS2C::peerKey,
+                ByteBufCodecs.STRING_UTF8, ReceiveSmsS2C::displayFrom,
+                ByteBufCodecs.STRING_UTF8, ReceiveSmsS2C::text,
+                ByteBufCodecs.BOOL, ReceiveSmsS2C::outgoing,
+                ReceiveSmsS2C::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record CallActionC2S(String action, String targetName, String callerAlias) implements CustomPacketPayload {
+        public static final Type<CallActionC2S> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "call_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CallActionC2S> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, CallActionC2S::action,
+                ByteBufCodecs.STRING_UTF8, CallActionC2S::targetName,
+                ByteBufCodecs.STRING_UTF8, CallActionC2S::callerAlias,
+                CallActionC2S::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record CallStateS2C(String state, String peerName, String displayLabel, boolean voiceLinked) implements CustomPacketPayload {
+        public static final Type<CallStateS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "call_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CallStateS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, CallStateS2C::state,
+                ByteBufCodecs.STRING_UTF8, CallStateS2C::peerName,
+                ByteBufCodecs.STRING_UTF8, CallStateS2C::displayLabel,
+                ByteBufCodecs.BOOL, CallStateS2C::voiceLinked,
+                CallStateS2C::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record IntelPushS2C(String title, String body, String classification) implements CustomPacketPayload {
+        public static final Type<IntelPushS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "intel_push"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, IntelPushS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, IntelPushS2C::title,
+                ByteBufCodecs.STRING_UTF8, IntelPushS2C::body,
+                ByteBufCodecs.STRING_UTF8, IntelPushS2C::classification,
+                IntelPushS2C::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record BurnerWipeC2S(boolean destroyHeldBurner) implements CustomPacketPayload {
+        public static final Type<BurnerWipeC2S> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "burner_wipe_c2s"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BurnerWipeC2S> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, BurnerWipeC2S::destroyHeldBurner,
+                BurnerWipeC2S::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record BurnerWipeS2C(String reason) implements CustomPacketPayload {
+        public static final Type<BurnerWipeS2C> TYPE = new Type<>(Identifier.fromNamespaceAndPath(AgentPhoneMod.MOD_ID, "burner_wipe_s2c"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BurnerWipeS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, BurnerWipeS2C::reason,
+                BurnerWipeS2C::new
+        );
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+}
