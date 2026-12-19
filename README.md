@@ -1,8 +1,16 @@
-# Mourning Call v4.1.0 — Official Minecraft 1.21.11 Fabric SMP Movie Mod
+# Mourning Call v4.2.0 — Official Minecraft 1.21.11 Fabric SMP Movie Mod
 
 Built for **Cosmic, Falltolizer, and Kazi's** Hardcore Hitman / Superpower SMP Movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
 
-## What's New in `v4.1.0`
+## What's New in `v4.2.0`
+- **Giant 9×9×9 Beacon Resurrection Machine Contraption (`agentphone:resurrection_machine` & `/resurrect build`):**
+  - Place a glowing 3D **Resurrection Machine Core** block and **Shift + Right-Click** it (or run **`/resurrect build`**) to instantly assemble a massive **9×9×9 sci-fi Resurrection Contraption** featuring a live **3×3 Iron Pyramid + Vanilla Beacon shooting a crimson beam straight into the sky**, **4 towering 7-block Crying-Obsidian/Gold/Sea-Lantern/End-Rod Tesla Pylons**, overhead iron containment halo with hanging Soul Lanterns, and **live crackling idle Tesla arcs**!
+  - **Right-Click the Resurrection Machine Core** (or portable `Resurrection Vector` core) to open the **Departed Souls GUI**, automatically unban/revive any fallen Hardcore player, and fire the full 6.5-second overdramatic lightning resurrection straight inside the glowing crimson Beacon beam!
+- **Real Playable Bouncing Basketball (`agentphone:basketball`):**
+  - **Right-Click** to shoot a jump-shot / pass arc, or **Shift + Right-Click** to dribble straight down!
+  - Real elastic bounce physics off the floor with authentic basketball thump audio on every bounce — pick it right back up and play hoops with your friends!
+
+## Also Included from `v4.1.0`
 - **Resurrection Vector (`agentphone:resurrection_vector` — A Literal Basketball!!):**
   - Right-click the Basketball to open the **Departed Souls GUI** listing every player who was banned from the Hardcore server upon death (plus any Hardcore Spectators or `/resurrect add <name>` targets).
   - Clicking a player's name **automatically unbans them from the server**, restores them to **Survival Mode** (immediately if online, or the second they rejoin!), and plays a **6.5-second overdramatic film-style resurrection animation** with rising golden/crimson helices, perimeter triangle lightning strikes, triple center lightning bolt, `TOTEM_OF_UNDYING` explosion, Warden heartbeats, Ender Dragon growl, and a dramatic server-wide title reveal!
@@ -54,5 +62,5 @@ Built for **Cosmic, Falltolizer, and Kazi's** Hardcore Hitman / Superpower SMP M
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `mourningcall-4.1.0.jar` into the `mods/` folder on **both the server and every player's client**.
+2. Drop `mourningcall-4.2.0.jar` into the `mods/` folder on **both the server and every player's client**.
 3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real encrypted telephone voice calls & 3D speakerphone!

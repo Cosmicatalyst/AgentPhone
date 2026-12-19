@@ -42,6 +42,7 @@ public class AgentPhoneMod implements ModInitializer {
     public static Item BURNER_PHONE;
     public static Item CASH_BILL;
     public static Item RESURRECTION_VECTOR;
+    public static Item BASKETBALL;
     public static Item SILENCED_PISTOL;
     public static Item SMOKE_GRENADE;
     public static Item GRAPPLING_HOOK;
@@ -55,6 +56,8 @@ public class AgentPhoneMod implements ModInitializer {
     public static Item HACKER_LAPTOP_ITEM;
     public static Block ZIPLINE_ANCHOR_BLOCK;
     public static Item ZIPLINE_ANCHOR_ITEM;
+    public static Block RESURRECTION_MACHINE_BLOCK;
+    public static Item RESURRECTION_MACHINE_ITEM;
 
     private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
@@ -85,6 +88,7 @@ public class AgentPhoneMod implements ModInitializer {
         BURNER_PHONE = registerItem("burner_phone", p -> new AgentPhoneItem(p.stacksTo(1), true));
         CASH_BILL = registerItem("cash_bill", p -> new Item(p.stacksTo(64)));
         RESURRECTION_VECTOR = registerItem("resurrection_vector", p -> new AgentGearItems.ResurrectionVectorItem(p.stacksTo(1)));
+        BASKETBALL = registerItem("basketball", p -> new AgentGearItems.BasketballItem(p.stacksTo(1)));
         SILENCED_PISTOL = registerItem("silenced_pistol", p -> new AgentGearItems.SilencedPistolItem(p.stacksTo(1)));
         SMOKE_GRENADE = registerItem("smoke_grenade", p -> new AgentGearItems.SmokeGrenadeItem(p.stacksTo(16)));
         GRAPPLING_HOOK = registerItem("grappling_hook", p -> new AgentGearItems.GrapplingHookItem(p.stacksTo(1)));
@@ -141,11 +145,26 @@ public class AgentPhoneMod implements ModInitializer {
             ZIPLINE_ANCHOR_ITEM = registerBlockItem("zipline_anchor", ZIPLINE_ANCHOR_BLOCK);
         }
 
+        {
+            Identifier rid = Identifier.fromNamespaceAndPath(MOD_ID, "resurrection_machine");
+            ResourceKey<Block> rbKey = ResourceKey.create(Registries.BLOCK, rid);
+            BlockBehaviour.Properties rbProps = BlockBehaviour.Properties.of()
+                    .setId(rbKey)
+                    .strength(4.0f)
+                    .sound(SoundType.METAL)
+                    .lightLevel(s -> 15)
+                    .noOcclusion();
+            RESURRECTION_MACHINE_BLOCK = Registry.register(BuiltInRegistries.BLOCK, rbKey, new ResurrectionMachineBlock(rbProps));
+            RESURRECTION_MACHINE_ITEM = registerBlockItem("resurrection_machine", RESURRECTION_MACHINE_BLOCK);
+        }
+
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(AGENT_PHONE);
             entries.accept(BURNER_PHONE);
             entries.accept(HACKER_LAPTOP_ITEM);
+            entries.accept(RESURRECTION_MACHINE_ITEM);
             entries.accept(RESURRECTION_VECTOR);
+            entries.accept(BASKETBALL);
             entries.accept(SILENCED_PISTOL);
             entries.accept(SMOKE_GRENADE);
             entries.accept(GRAPPLING_HOOK);
@@ -238,7 +257,9 @@ public class AgentPhoneMod implements ModInitializer {
                                 sp.getInventory().add(new ItemStack(AGENT_PHONE));
                                 sp.getInventory().add(new ItemStack(BURNER_PHONE));
                                 sp.getInventory().add(new ItemStack(HACKER_LAPTOP_ITEM));
+                                sp.getInventory().add(new ItemStack(RESURRECTION_MACHINE_ITEM));
                                 sp.getInventory().add(new ItemStack(RESURRECTION_VECTOR));
+                                sp.getInventory().add(new ItemStack(BASKETBALL));
                                 sp.getInventory().add(new ItemStack(SILENCED_PISTOL));
                                 sp.getInventory().add(new ItemStack(SMOKE_GRENADE, 4));
                                 sp.getInventory().add(new ItemStack(GRAPPLING_HOOK));
@@ -383,8 +404,22 @@ public class AgentPhoneMod implements ModInitializer {
                             )
                     )
             );
-            // Resurrection Vector director helper (/resurrect add <name>)
+            // Resurrection Machine & Vector director commands (/resurrect build | /resurrect add <name>)
             dispatcher.register(Commands.literal("resurrect")
+                    .then(Commands.literal("build")
+                            .executes(ctx -> {
+                                ServerPlayer sp = ctx.getSource().getPlayerOrException();
+                                if (sp.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                                    net.minecraft.world.phys.Vec3 fwd = sp.getLookAngle().multiply(1, 0, 1);
+                                    if (fwd.lengthSqr() < 0.01) fwd = new net.minecraft.world.phys.Vec3(0, 0, 1);
+                                    net.minecraft.core.BlockPos center = net.minecraft.core.BlockPos.containing(
+                                            sp.position().add(fwd.normalize().scale(6.0))
+                                    );
+                                    ResurrectionManager.buildGiantContraption(sl, center);
+                                }
+                                return 1;
+                            })
+                    )
                     .then(Commands.literal("add")
                             .then(Commands.argument("name", StringArgumentType.word())
                                     .executes(ctx -> {
@@ -397,6 +432,6 @@ public class AgentPhoneMod implements ModInitializer {
             );
         });
 
-        LOGGER.info("Mourning Call v4.1.0 initialized — Resurrection Vector Basketball, Agent Gear, Zero-Cooldown Falt Powers & Clean Cinema HUD!");
+        LOGGER.info("Mourning Call v4.2.0 initialized — Giant Beacon Resurrection Contraption, Playable Bouncing Basketball, Agent Gear & Falltolizer Powers!");
     }
 }

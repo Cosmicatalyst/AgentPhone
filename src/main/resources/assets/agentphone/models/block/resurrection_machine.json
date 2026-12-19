@@ -1,0 +1,94 @@
+{
+  "credit": "Mourning Call 3D Resurrection Machine Core",
+  "textures": {
+    "particle": "agentphone:block/resurrection_machine_frame",
+    "frame": "agentphone:block/resurrection_machine_frame",
+    "core": "agentphone:block/resurrection_machine_core"
+  },
+  "elements": [
+    {
+      "name": "base_plinth",
+      "from": [0, 0, 0],
+      "to": [16, 3, 16],
+      "faces": {
+        "north": { "uv": [0, 12, 16, 16], "texture": "#frame" },
+        "east":  { "uv": [0, 12, 16, 16], "texture": "#frame" },
+        "south": { "uv": [0, 12, 16, 16], "texture": "#frame" },
+        "west":  { "uv": [0, 12, 16, 16], "texture": "#frame" },
+        "up":    { "uv": [0, 0, 16, 16],  "texture": "#frame" },
+        "down":  { "uv": [0, 0, 16, 16],  "texture": "#frame" }
+      }
+    },
+    {
+      "name": "top_cap",
+      "from": [1, 13, 1],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 4],  "texture": "#frame" },
+        "east":  { "uv": [0, 0, 16, 4],  "texture": "#frame" },
+        "south": { "uv": [0, 0, 16, 4],  "texture": "#frame" },
+        "west":  { "uv": [0, 0, 16, 4],  "texture": "#frame" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#frame" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "pillar_nw",
+      "from": [1, 3, 1],
+      "to": [3.5, 13, 3.5],
+      "faces": {
+        "north": { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "east":  { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "south": { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "west":  { "uv": [0, 2, 4, 14], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "pillar_ne",
+      "from": [12.5, 3, 1],
+      "to": [15, 13, 3.5],
+      "faces": {
+        "north": { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "east":  { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "south": { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "west":  { "uv": [12, 2, 16, 14], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "pillar_sw",
+      "from": [1, 3, 12.5],
+      "to": [3.5, 13, 15],
+      "faces": {
+        "north": { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "east":  { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "south": { "uv": [0, 2, 4, 14], "texture": "#frame" },
+        "west":  { "uv": [0, 2, 4, 14], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "pillar_se",
+      "from": [12.5, 3, 12.5],
+      "to": [15, 13, 15],
+      "faces": {
+        "north": { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "east":  { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "south": { "uv": [12, 2, 16, 14], "texture": "#frame" },
+        "west":  { "uv": [12, 2, 16, 14], "texture": "#frame" }
+      }
+    },
+    {
+      "name": "floating_reactor_core",
+      "from": [4.5, 4.5, 4.5],
+      "to": [11.5, 11.5, 11.5],
+      "rotation": { "angle": 45, "axis": "y", "origin": [8, 8, 8] },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#core" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#core" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#core" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#core" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#core" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#core" }
+      }
+    }
+  ]
+}

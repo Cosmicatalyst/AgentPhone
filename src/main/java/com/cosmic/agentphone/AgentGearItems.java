@@ -12,9 +12,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +39,9 @@ public final class AgentGearItems {
     private AgentGearItems() {}
 
     public record SmokeCloud(ServerLevel level, double x, double y, double z, int ticksLeft) {}
+    public record ActiveBall(ServerLevel level, UUID entityId, double lastVy, int bouncesLeft) {}
     private static final List<SmokeCloud> SMOKE_CLOUDS = new ArrayList<>();
+    private static final Map<UUID, ActiveBall> BOUNCING_BALLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> GRAPPLE_NO_FALL = new ConcurrentHashMap<>();
 
     public static boolean hasGrappleFallImmunity(UUID uuid) {
@@ -44,6 +49,31 @@ public final class AgentGearItems {
     }
 
     public static void tickServer(MinecraftServer server) {
+        // 1. Elastic Bouncing Basketballs!
+        if (!BOUNCING_BALLS.isEmpty()) {
+            List<UUID> done = new ArrayList<>();
+            for (Map.Entry<UUID, ActiveBall> entry : BOUNCING_BALLS.entrySet()) {
+                ActiveBall ab = entry.getValue();
+                Entity ent = ab.level().getEntity(ab.entityId());
+                if (!(ent instanceof ItemEntity ball) || !ball.isAlive() || ab.bouncesLeft() <= 0) {
+                    done.add(entry.getKey());
+                    continue;
+                }
+                Vec3 vel = ball.getDeltaMovement();
+                if (ball.onGround() && ab.lastVy() < -0.14) {
+                    double reboundY = Math.min(0.68, Math.abs(ab.lastVy()) * 0.74);
+                    ball.setDeltaMovement(vel.x * 0.88, reboundY, vel.z * 0.88);
+                    ball.hurtMarked = true;
+                    ab.level().playSound(null, ball.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 0.75f, 0.85f + (float) (reboundY * 0.4));
+                    BOUNCING_BALLS.put(entry.getKey(), new ActiveBall(ab.level(), ab.entityId(), reboundY, ab.bouncesLeft() - 1));
+                } else {
+                    BOUNCING_BALLS.put(entry.getKey(), new ActiveBall(ab.level(), ab.entityId(), vel.y, ab.bouncesLeft()));
+                }
+            }
+            for (UUID id : done) BOUNCING_BALLS.remove(id);
+        }
+
+        // 2. Tactical Smoke Grenade Clouds
         synchronized (SMOKE_CLOUDS) {
             if (SMOKE_CLOUDS.isEmpty()) return;
             List<SmokeCloud> next = new ArrayList<>();
@@ -67,7 +97,7 @@ public final class AgentGearItems {
         }
     }
 
-    // 1. RESURRECTION VECTOR (THE BASKETBALL!)
+    // 1. RESURRECTION VECTOR (Portable Sci-Fi Core)
     public static class ResurrectionVectorItem extends Item {
         public ResurrectionVectorItem(Properties properties) {
             super(properties);
@@ -77,6 +107,39 @@ public final class AgentGearItems {
         public InteractionResult use(Level level, Player player, InteractionHand hand) {
             if (!level.isClientSide() && player instanceof ServerPlayer sp) {
                 ResurrectionManager.openGuiFor(sp);
+            }
+            return InteractionResult.SUCCESS;
+        }
+    }
+
+    // 1B. REAL PLAYABLE BOUNCING BASKETBALL! (Right-Click to Shoot/Pass, Shift+Right-Click to Dribble!)
+    public static class BasketballItem extends Item {
+        public BasketballItem(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!level.isClientSide() && level instanceof ServerLevel sl && player instanceof ServerPlayer sp) {
+                Vec3 eye = sp.getEyePosition();
+                Vec3 dir = sp.getLookAngle().normalize();
+                ItemStack ballStack = new ItemStack(AgentPhoneMod.BASKETBALL, 1);
+                ItemEntity ball = new ItemEntity(sl, eye.x + dir.x * 0.7, eye.y - 0.15, eye.z + dir.z * 0.7, ballStack);
+                if (sp.isShiftKeyDown()) {
+                    // Dribble straight down in front of player!
+                    ball.setDeltaMovement(dir.x * 0.35, -0.55, dir.z * 0.35);
+                    ball.setPickUpDelay(10);
+                } else {
+                    // Full jump-shot / pass arc!
+                    ball.setDeltaMovement(dir.x * 1.05, Math.max(0.28, dir.y * 0.95 + 0.32), dir.z * 1.05);
+                    ball.setPickUpDelay(16);
+                }
+                sl.addFreshEntity(ball);
+                BOUNCING_BALLS.put(ball.getUUID(), new ActiveBall(sl, ball.getUUID(), ball.getDeltaMovement().y, 6));
+                sl.playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.PLAYERS, 0.75f, 1.15f);
+                if (!sp.isCreative()) {
+                    sp.getItemInHand(hand).shrink(1);
+                }
             }
             return InteractionResult.SUCCESS;
         }
