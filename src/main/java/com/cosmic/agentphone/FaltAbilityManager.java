@@ -1,12 +1,10 @@
 package com.cosmic.agentphone;
 
 import com.cosmic.agentphone.net.MourningPayloads;
-import com.cosmic.agentphone.net.PhonePayloads;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,36 +27,35 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Falltolizer's 4 Keybind Superpowers for Mourning Call:
- *  1. [Z] Telekinesis Grab: Lift & move players/mobs with mouse cursor (black particles on victim, red on Falt)
- *  2. [X] Crimson Energy Beam: Blasts glowing red plasma beam hurting enemies
- *  3. [C] Crimson Forcefield Shield: Glowing 3D red dome blocking damage & repelling threats
- *  4. [R] Consuming Darkness Freeze: Locks target completely in place inside a vortex of black darkness
+ * Falltolizer's 4 Keybind Superpowers for Mourning Call (ZERO cooldowns, ZERO HUD clutter):
+ *  1. [Z] Telekinesis Grab & Hard Throw: Lift & move with cursor; throwing slams & auto-paralyzes on impact!
+ *  2. [X] Crimson Energy Beam: High-damage (16 dmg / 8 hearts) glowing red plasma beam!
+ *  3. [C] Crimson Forcefield Shield: Glowing 3D spherical red dome blocking damage & repelling threats!
+ *  4. [R] Consuming Darkness Freeze: Locks target inside a black darkness vortex!
  */
 public final class FaltAbilityManager {
     private FaltAbilityManager() {}
 
-    private static final DustParticleOptions RED_AURA    = new DustParticleOptions(0xFF1A1A, 1.45f);
-    private static final DustParticleOptions RED_BEAM    = new DustParticleOptions(0xFF1020, 1.85f);
-    private static final DustParticleOptions RED_CORE    = new DustParticleOptions(0xFF8A8A, 1.05f);
-    private static final DustParticleOptions RED_SHIELD  = new DustParticleOptions(0xDC2626, 1.35f);
-    private static final DustParticleOptions BLACK_VOID  = new DustParticleOptions(0x07070A, 1.95f);
-    private static final DustParticleOptions DARK_VEIN   = new DustParticleOptions(0x991B1B, 1.25f);
+    private static final DustParticleOptions RED_AURA   = new DustParticleOptions(0xFF1A1A, 1.5f);
+    private static final DustParticleOptions RED_BEAM   = new DustParticleOptions(0xFF0A1A, 2.2f);
+    private static final DustParticleOptions RED_CORE   = new DustParticleOptions(0xFFA0A0, 1.25f);
+    private static final DustParticleOptions RED_SHIELD = new DustParticleOptions(0xDC2626, 1.35f);
+    private static final DustParticleOptions BLACK_VOID = new DustParticleOptions(0x060608, 2.0f);
+    private static final DustParticleOptions DARK_VEIN  = new DustParticleOptions(0x991B1B, 1.3f);
 
     public record GrabState(ServerLevel level, UUID targetUuid, String targetName, double distance) {}
+    public record ThrownState(ServerLevel level, int ticksInFlight) {}
     public record FreezeState(ServerLevel level, double x, double y, double z, int ticksLeft) {}
 
     private static final Set<UUID> GRANTED_PLAYERS = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, GrabState> ACTIVE_GRABS = new ConcurrentHashMap<>();
+    private static final Map<UUID, ThrownState> THROWN_VICTIMS = new ConcurrentHashMap<>();
     private static final Set<UUID> ACTIVE_SHIELDS = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, FreezeState> FROZEN_ENTITIES = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> BEAM_COOLDOWN = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> FREEZE_COOLDOWN = new ConcurrentHashMap<>();
     private static long ticks = 0L;
 
     public static void onPlayerJoin(ServerPlayer player) {
-        String name = player.getGameProfile().name().toLowerCase();
-        if (name.contains("falt")) {
+        if (player.getGameProfile().name().toLowerCase().contains("falt")) {
             GRANTED_PLAYERS.add(player.getUUID());
         }
         syncState(player);
@@ -68,6 +65,7 @@ public final class FaltAbilityManager {
         ACTIVE_GRABS.remove(player.getUUID());
         ACTIVE_SHIELDS.remove(player.getUUID());
         FROZEN_ENTITIES.remove(player.getUUID());
+        THROWN_VICTIMS.remove(player.getUUID());
     }
 
     public static boolean hasPowers(ServerPlayer player) {
@@ -78,9 +76,6 @@ public final class FaltAbilityManager {
     public static void grantPowers(ServerPlayer player) {
         GRANTED_PLAYERS.add(player.getUUID());
         syncState(player);
-        ServerPlayNetworking.send(player, new PhonePayloads.HackResultS2C(
-                true, "MOURNING CALL POWERS AWAKENED", "[Z] Grab · [X] Beam · [C] Shield · [R] Darkness Freeze"
-        ));
     }
 
     public static void revokePowers(ServerPlayer player) {
@@ -108,10 +103,8 @@ public final class FaltAbilityManager {
             ZiplineManager.dismount(player);
             return;
         }
-        if (!hasPowers(player)) {
-            player.displayClientMessage(Component.literal("§c[Mourning Call] Only Falltolizer has these abilities! (Use /falt grant @s to unlock)"), true);
-            return;
-        }
+        if (!hasPowers(player)) return;
+
         switch (ability) {
             case "GRAB" -> toggleTelekinesisGrab(player);
             case "BEAM" -> fireCrimsonBeam(player);
@@ -122,90 +115,83 @@ public final class FaltAbilityManager {
     }
 
     // -----------------------------------------------------------------------
-    // ABILITY 1: TELEKINESIS GRAB ([Z]) — Lift & move players with mouse cursor!
+    // ABILITY 1: TELEKINESIS GRAB & HARD THROW + IMPACT PARALYZE ([Z])
     // -----------------------------------------------------------------------
     private static void toggleTelekinesisGrab(ServerPlayer caster) {
         GrabState existing = ACTIVE_GRABS.remove(caster.getUUID());
         if (existing != null) {
-            // Release with a slight directional throw along current look vector!
+            // HARD THROW along mouse cursor + arm impact paralyze!
             Entity target = existing.level().getEntity(existing.targetUuid());
-            if (target != null) {
-                Vec3 throwVec = caster.getLookAngle().scale(0.65).add(0, 0.25, 0);
-                target.setDeltaMovement(throwVec);
-                target.hurtMarked = true;
-                target.resetFallDistance();
+            if (target instanceof LivingEntity living && living.isAlive()) {
+                Vec3 throwVec = caster.getLookAngle().normalize().scale(2.15).add(0, 0.55, 0);
+                living.setDeltaMovement(throwVec);
+                living.hurtMarked = true;
+                living.resetFallDistance();
+                THROWN_VICTIMS.put(living.getUUID(), new ThrownState(existing.level(), 0));
+                existing.level().sendParticles(RED_BEAM, living.getX(), living.getY() + 1.0, living.getZ(), 18, 0.35, 0.35, 0.35, 0.08);
             }
-            caster.level().playSound(null, caster.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.65f, 1.3f);
+            caster.level().playSound(null, caster.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.45f, 1.75f);
             syncState(caster);
             return;
         }
 
-        LivingEntity target = findLookTarget(caster, 24.0);
-        if (target == null) {
-            caster.displayClientMessage(Component.literal("§c[Telekinesis] Aim at a player or entity within 24 blocks!"), true);
-            return;
-        }
+        LivingEntity target = findLookTarget(caster, 26.0);
+        if (target == null) return;
+
+        // If target was frozen, release freeze so telekinesis can lift & hurl them!
+        FROZEN_ENTITIES.remove(target.getUUID());
         double dist = Math.max(4.5, Math.min(14.0, caster.distanceTo(target)));
         String name = target instanceof ServerPlayer sp ? sp.getGameProfile().name() : target.getName().getString();
         ACTIVE_GRABS.put(caster.getUUID(), new GrabState((ServerLevel) caster.level(), target.getUUID(), name, dist));
-        caster.level().playSound(null, caster.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.7f, 0.75f);
-        if (target instanceof ServerPlayer sp) {
-            ServerPlayNetworking.send(sp, new PhonePayloads.HackResultS2C(false, "TELEKINETIC GRIP!", caster.getGameProfile().name() + " has seized control of your movement!"));
-        }
+        caster.level().playSound(null, caster.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.65f, 0.75f);
         syncState(caster);
     }
 
     // -----------------------------------------------------------------------
-    // ABILITY 2: CRIMSON ENERGY BEAM ([X]) — Blasts glowing red beams!
+    // ABILITY 2: HIGH-DAMAGE CRIMSON LASER BEAM ([X]) — ZERO COOLDOWN!
     // -----------------------------------------------------------------------
     private static void fireCrimsonBeam(ServerPlayer caster) {
         if (!(caster.level() instanceof ServerLevel sl)) return;
-        long now = System.currentTimeMillis();
-        long last = BEAM_COOLDOWN.getOrDefault(caster.getUUID(), 0L);
-        if (now - last < 1800L) return;
-        BEAM_COOLDOWN.put(caster.getUUID(), now);
 
-        Vec3 start = caster.getEyePosition().add(0, -0.22, 0);
+        Vec3 start = caster.getEyePosition().add(0, -0.2, 0);
         Vec3 dir = caster.getLookAngle().normalize();
 
-        sl.playSound(null, caster.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.65f, 1.45f);
-        sl.playSound(null, caster.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.9f, 0.7f);
+        sl.playSound(null, caster.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.75f, 1.35f);
+        sl.playSound(null, caster.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.95f, 0.65f);
 
         Set<UUID> hitAlready = ConcurrentHashMap.newKeySet();
-        Vec3 endPoint = start.add(dir.scale(32.0));
+        Vec3 endPoint = start.add(dir.scale(36.0));
 
-        for (double step = 0.8; step <= 32.0; step += 0.5) {
+        for (double step = 0.7; step <= 36.0; step += 0.45) {
             Vec3 p = start.add(dir.scale(step));
             BlockPos bp = BlockPos.containing(p);
             if (!sl.getBlockState(bp).isAir() && sl.getBlockState(bp).isSolid()) {
                 endPoint = p;
                 break;
             }
-            // Dense glowing red beam core + outer plasma halo
-            sl.sendParticles(RED_BEAM, p.x, p.y, p.z, 3, 0.08, 0.08, 0.08, 0.01);
-            sl.sendParticles(RED_CORE, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
-            if (((int) (step * 2)) % 3 == 0) {
-                sl.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.06, 0.06, 0.06, 0.01);
+            sl.sendParticles(RED_BEAM, p.x, p.y, p.z, 4, 0.1, 0.1, 0.1, 0.01);
+            sl.sendParticles(RED_CORE, p.x, p.y, p.z, 2, 0.04, 0.04, 0.04, 0.0);
+            if (((int) (step * 2)) % 2 == 0) {
+                sl.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.07, 0.07, 0.07, 0.01);
             }
 
-            AABB box = new AABB(p.x - 0.85, p.y - 0.85, p.z - 0.85, p.x + 0.85, p.y + 0.85, p.z + 0.85);
+            AABB box = new AABB(p.x - 0.95, p.y - 0.95, p.z - 0.95, p.x + 0.95, p.y + 0.95, p.z + 0.95);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, ent -> ent != caster && ent.isAlive())) {
                 if (hitAlready.add(e.getUUID())) {
-                    e.hurtServer(sl, sl.damageSources().magic(), 8.0f);
-                    e.setDeltaMovement(dir.x * 0.9, 0.35, dir.z * 0.9);
+                    e.hurtServer(sl, sl.damageSources().magic(), 16.0f); // 8 full hearts!
+                    e.setDeltaMovement(dir.x * 1.25, 0.45, dir.z * 1.25);
                     e.hurtMarked = true;
-                    sl.sendParticles(RED_BEAM, e.getX(), e.getY() + 1.0, e.getZ(), 20, 0.45, 0.5, 0.45, 0.08);
-                    sl.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 1.0, e.getZ(), 10, 0.35, 0.4, 0.35, 0.06);
+                    sl.sendParticles(RED_BEAM, e.getX(), e.getY() + 1.0, e.getZ(), 28, 0.5, 0.55, 0.5, 0.1);
+                    sl.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 1.0, e.getZ(), 14, 0.4, 0.45, 0.4, 0.08);
                 }
             }
         }
-        // Impact flare at beam end
-        sl.sendParticles(RED_BEAM, endPoint.x, endPoint.y, endPoint.z, 24, 0.4, 0.4, 0.4, 0.08);
-        sl.sendParticles(ParticleTypes.CRIMSON_SPORE, endPoint.x, endPoint.y, endPoint.z, 16, 0.5, 0.5, 0.5, 0.04);
+        sl.sendParticles(RED_BEAM, endPoint.x, endPoint.y, endPoint.z, 30, 0.45, 0.45, 0.45, 0.1);
+        sl.sendParticles(ParticleTypes.CRIMSON_SPORE, endPoint.x, endPoint.y, endPoint.z, 20, 0.55, 0.55, 0.55, 0.05);
     }
 
     // -----------------------------------------------------------------------
-    // ABILITY 3: RED FORCEFIELD SHIELD ([C]) — Glowing red defensive dome!
+    // ABILITY 3: RED FORCEFIELD SHIELD ([C]) — ZERO COOLDOWN!
     // -----------------------------------------------------------------------
     private static void toggleRedShield(ServerPlayer caster) {
         if (ACTIVE_SHIELDS.remove(caster.getUUID())) {
@@ -219,7 +205,6 @@ public final class FaltAbilityManager {
 
     public static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
         if (entity instanceof ServerPlayer sp && ACTIVE_SHIELDS.contains(sp.getUUID())) {
-            // Let /kill or void pass, block everything else with red shield deflection!
             if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 return true;
             }
@@ -233,58 +218,50 @@ public final class FaltAbilityManager {
     }
 
     // -----------------------------------------------------------------------
-    // ABILITY 4: CONSUMING DARKNESS FREEZE ([R]) — Darkness consumes & freezes!
+    // ABILITY 4: CONSUMING DARKNESS FREEZE ([R]) — ZERO COOLDOWN!
     // -----------------------------------------------------------------------
     private static void castDarknessFreeze(ServerPlayer caster) {
         if (!(caster.level() instanceof ServerLevel sl)) return;
-        long now = System.currentTimeMillis();
-        long last = FREEZE_COOLDOWN.getOrDefault(caster.getUUID(), 0L);
-        if (now - last < 5000L) {
-            long rem = (5000L - (now - last)) / 1000L + 1;
-            caster.displayClientMessage(Component.literal("§8[Darkness Freeze] Recharging (" + rem + "s)"), true);
-            return;
-        }
 
         List<LivingEntity> targets = new ArrayList<>();
-        LivingEntity aimed = findLookTarget(caster, 26.0);
+        LivingEntity aimed = findLookTarget(caster, 28.0);
         if (aimed != null) {
             targets.add(aimed);
         } else {
-            // Shockwave freeze all nearby enemies within 11 blocks!
-            AABB area = caster.getBoundingBox().inflate(11.0);
+            AABB area = caster.getBoundingBox().inflate(12.0);
             targets.addAll(sl.getEntitiesOfClass(LivingEntity.class, area, e -> e != caster && e.isAlive()));
         }
-        if (targets.isEmpty()) {
-            caster.displayClientMessage(Component.literal("§8[Darkness Freeze] No targets in sight or within 11 blocks!"), true);
-            return;
-        }
+        if (targets.isEmpty()) return;
 
-        FREEZE_COOLDOWN.put(caster.getUUID(), now);
         sl.playSound(null, caster.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0f, 0.7f);
         sl.sendParticles(RED_AURA, caster.getX(), caster.getY() + 1.0, caster.getZ(), 22, 0.5, 0.7, 0.5, 0.05);
 
         for (LivingEntity t : targets) {
-            FROZEN_ENTITIES.put(t.getUUID(), new FreezeState(sl, t.getX(), t.getY(), t.getZ(), 110)); // 5.5 seconds!
-            t.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 125, 0, false, false));
-            t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 115, 0, false, false));
-            t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 115, 127, false, false));
-            t.setDeltaMovement(Vec3.ZERO);
-            t.hurtMarked = true;
-            sl.playSound(null, t.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.0f, 0.65f);
-            sl.sendParticles(BLACK_VOID, t.getX(), t.getY() + 1.0, t.getZ(), 40, 0.6, 0.9, 0.6, 0.04);
-            if (t instanceof ServerPlayer sp) {
-                syncState(sp);
-            }
+            applyDarknessParalyze(sl, t, 110);
+        }
+    }
+
+    private static void applyDarknessParalyze(ServerLevel sl, LivingEntity t, int durationTicks) {
+        FROZEN_ENTITIES.put(t.getUUID(), new FreezeState(sl, t.getX(), t.getY(), t.getZ(), durationTicks));
+        t.addEffect(new MobEffectInstance(MobEffects.DARKNESS, durationTicks + 15, 0, false, false));
+        t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, durationTicks + 5, 0, false, false));
+        t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, durationTicks + 5, 127, false, false));
+        t.setDeltaMovement(Vec3.ZERO);
+        t.hurtMarked = true;
+        sl.playSound(null, t.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.0f, 0.65f);
+        sl.sendParticles(BLACK_VOID, t.getX(), t.getY() + 1.0, t.getZ(), 42, 0.65, 0.95, 0.65, 0.04);
+        if (t instanceof ServerPlayer sp) {
+            syncState(sp);
         }
     }
 
     // -----------------------------------------------------------------------
-    // SERVER TICK: Drive Telekinesis, Red Forcefield Dome, & Consuming Darkness!
+    // SERVER TICK: Telekinesis, Thrown Impact Paralyze, Red Dome, Darkness!
     // -----------------------------------------------------------------------
     public static void tickServer(MinecraftServer server) {
         ticks++;
 
-        // 1. Active Telekinesis Grabs (Complete movement control via mouse cursor!)
+        // 1. Active Telekinesis Grabs
         if (!ACTIVE_GRABS.isEmpty()) {
             List<UUID> ended = new ArrayList<>();
             for (Map.Entry<UUID, GrabState> entry : ACTIVE_GRABS.entrySet()) {
@@ -301,7 +278,6 @@ public final class FaltAbilityManager {
                     continue;
                 }
                 Vec3 dest = caster.getEyePosition().add(caster.getLookAngle().scale(g.distance()));
-                // Keep slightly above solid floor
                 target.resetFallDistance();
                 target.setDeltaMovement(Vec3.ZERO);
                 if (target instanceof ServerPlayer victim) {
@@ -311,8 +287,8 @@ public final class FaltAbilityManager {
                     target.hurtMarked = true;
                 }
 
-                // Victim: swirling BLACK shadow particles!
                 ServerLevel sl = (ServerLevel) caster.level();
+                // Victim: swirling BLACK particles
                 double angle = ticks * 0.45;
                 for (int k = 0; k < 2; k++) {
                     double a = angle + k * Math.PI;
@@ -326,7 +302,7 @@ public final class FaltAbilityManager {
                     sl.sendParticles(ParticleTypes.SMOKE, target.getX(), target.getY() + 0.8, target.getZ(), 2, 0.3, 0.4, 0.3, 0.01);
                 }
 
-                // Falltolizer: swirling RED crimson energy particles!
+                // Falltolizer: glowing RED crimson energy
                 double fa = -ticks * 0.35;
                 sl.sendParticles(RED_AURA, caster.getX() + Math.cos(fa) * 0.85, caster.getY() + 1.0, caster.getZ() + Math.sin(fa) * 0.85, 2, 0.08, 0.15, 0.08, 0.01);
                 sl.sendParticles(RED_AURA, caster.getX() - Math.cos(fa) * 0.85, caster.getY() + 1.2, caster.getZ() - Math.sin(fa) * 0.85, 2, 0.08, 0.15, 0.08, 0.01);
@@ -337,7 +313,36 @@ public final class FaltAbilityManager {
             for (UUID id : ended) ACTIVE_GRABS.remove(id);
         }
 
-        // 2. Glowing 3D Red Forcefield Shields!
+        // 2. Track Thrown Victims -> Impact Slam + Auto-Paralyze in Darkness!
+        if (!THROWN_VICTIMS.isEmpty()) {
+            List<UUID> landed = new ArrayList<>();
+            for (Map.Entry<UUID, ThrownState> entry : THROWN_VICTIMS.entrySet()) {
+                ThrownState ts = entry.getValue();
+                Entity ent = ts.level().getEntity(entry.getKey());
+                if (!(ent instanceof LivingEntity victim) || !victim.isAlive()) {
+                    landed.add(entry.getKey());
+                    continue;
+                }
+                int flight = ts.ticksInFlight() + 1;
+                ts.level().sendParticles(BLACK_VOID, victim.getX(), victim.getY() + 0.8, victim.getZ(), 3, 0.25, 0.25, 0.25, 0.02);
+                ts.level().sendParticles(RED_AURA, victim.getX(), victim.getY() + 0.8, victim.getZ(), 2, 0.2, 0.2, 0.2, 0.02);
+
+                boolean hitWallOrGround = flight >= 4 && (victim.onGround() || victim.horizontalCollision || victim.verticalCollision);
+                if (hitWallOrGround || flight >= 18) {
+                    landed.add(entry.getKey());
+                    ServerLevel sl = ts.level();
+                    victim.hurtServer(sl, sl.damageSources().magic(), 4.0f);
+                    sl.playSound(null, victim.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.65f, 0.6f);
+                    sl.sendParticles(RED_BEAM, victim.getX(), victim.getY() + 0.6, victim.getZ(), 26, 0.8, 0.4, 0.8, 0.08);
+                    applyDarknessParalyze(sl, victim, 80); // 4.0s impact paralyze!
+                } else {
+                    THROWN_VICTIMS.put(entry.getKey(), new ThrownState(ts.level(), flight));
+                }
+            }
+            for (UUID id : landed) THROWN_VICTIMS.remove(id);
+        }
+
+        // 3. Glowing 3D Red Forcefield Shields
         if (!ACTIVE_SHIELDS.isEmpty()) {
             List<UUID> drop = new ArrayList<>();
             for (UUID uid : ACTIVE_SHIELDS) {
@@ -352,21 +357,17 @@ public final class FaltAbilityManager {
                 double cy = caster.getY() + 1.05;
                 double cz = caster.getZ();
 
-                // Draw glowing 3D spherical red energy lattice every 2 ticks
                 if (ticks % 2 == 0) {
                     double rot = ticks * 0.14;
                     for (int i = 0; i < 12; i++) {
                         double theta = (Math.PI * 2.0 * i / 12.0) + rot;
-                        // Equator ring
                         sl.sendParticles(RED_SHIELD, cx + Math.cos(theta) * r, cy, cz + Math.sin(theta) * r, 1, 0, 0, 0, 0);
-                        // Tilted vertical rings for full glowing sphere dome!
                         double vr = r * 0.92;
                         sl.sendParticles(RED_SHIELD, cx + Math.cos(theta) * vr, cy + Math.sin(theta) * vr * 0.85, cz + Math.sin(rot) * Math.cos(theta) * 0.4, 1, 0, 0, 0, 0);
                         sl.sendParticles(RED_SHIELD, cx + Math.cos(rot) * Math.cos(theta) * 0.4, cy + Math.sin(theta) * vr * 0.85, cz + Math.cos(theta) * vr, 1, 0, 0, 0, 0);
                     }
                 }
 
-                // Repel enemies & projectiles approaching the forcefield!
                 AABB dome = caster.getBoundingBox().inflate(2.5);
                 for (Entity e : sl.getEntities(caster, dome)) {
                     if (e instanceof LivingEntity || e instanceof Projectile) {
@@ -383,7 +384,7 @@ public final class FaltAbilityManager {
             for (UUID uid : drop) ACTIVE_SHIELDS.remove(uid);
         }
 
-        // 3. Consuming Darkness Freeze Vortex!
+        // 4. Consuming Darkness Freeze Vortex
         if (!FROZEN_ENTITIES.isEmpty()) {
             List<UUID> thawed = new ArrayList<>();
             for (Map.Entry<UUID, FreezeState> entry : FROZEN_ENTITIES.entrySet()) {
@@ -402,7 +403,6 @@ public final class FaltAbilityManager {
                 }
                 FROZEN_ENTITIES.put(entry.getKey(), new FreezeState(st.level(), st.x(), st.y(), st.z(), next));
 
-                // Hard-lock victim in place!
                 ent.setDeltaMovement(Vec3.ZERO);
                 ent.resetFallDistance();
                 if (ent instanceof ServerPlayer sp) {
@@ -413,7 +413,6 @@ public final class FaltAbilityManager {
                     ent.hurtMarked = true;
                 }
 
-                // Rising consuming vortex of black darkness + crimson veins!
                 ServerLevel sl = st.level();
                 double spin = ticks * 0.38;
                 for (int k = 0; k < 3; k++) {
@@ -449,8 +448,7 @@ public final class FaltAbilityManager {
             double dist = toEnt.length();
             if (dist > range || dist < 0.5) continue;
             double dot = toEnt.normalize().dot(look);
-            if (dot < 0.88) continue; // ~28 deg forgiving aim cone
-            // Prioritize players slightly over mobs
+            if (dot < 0.88) continue;
             double score = dist * (1.0 - dot + 0.05) * (e instanceof ServerPlayer ? 0.65 : 1.0);
             if (score < bestScore) {
                 bestScore = score;

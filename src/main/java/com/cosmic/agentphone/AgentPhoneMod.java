@@ -41,6 +41,11 @@ public class AgentPhoneMod implements ModInitializer {
     public static Item AGENT_PHONE;
     public static Item BURNER_PHONE;
     public static Item CASH_BILL;
+    public static Item RESURRECTION_VECTOR;
+    public static Item SILENCED_PISTOL;
+    public static Item SMOKE_GRENADE;
+    public static Item GRAPPLING_HOOK;
+    public static Item ICA_KEYCARD;
 
     public static Block ATM_BLOCK;
     public static Item ATM_ITEM;
@@ -79,6 +84,11 @@ public class AgentPhoneMod implements ModInitializer {
         AGENT_PHONE = registerItem("agent_phone", p -> new AgentPhoneItem(p.stacksTo(1), false));
         BURNER_PHONE = registerItem("burner_phone", p -> new AgentPhoneItem(p.stacksTo(1), true));
         CASH_BILL = registerItem("cash_bill", p -> new Item(p.stacksTo(64)));
+        RESURRECTION_VECTOR = registerItem("resurrection_vector", p -> new AgentGearItems.ResurrectionVectorItem(p.stacksTo(1)));
+        SILENCED_PISTOL = registerItem("silenced_pistol", p -> new AgentGearItems.SilencedPistolItem(p.stacksTo(1)));
+        SMOKE_GRENADE = registerItem("smoke_grenade", p -> new AgentGearItems.SmokeGrenadeItem(p.stacksTo(16)));
+        GRAPPLING_HOOK = registerItem("grappling_hook", p -> new AgentGearItems.GrapplingHookItem(p.stacksTo(1)));
+        ICA_KEYCARD = registerItem("ica_keycard", p -> new Item(p.stacksTo(1)));
 
         {
             Identifier aid = Identifier.fromNamespaceAndPath(MOD_ID, "atm");
@@ -135,6 +145,11 @@ public class AgentPhoneMod implements ModInitializer {
             entries.accept(AGENT_PHONE);
             entries.accept(BURNER_PHONE);
             entries.accept(HACKER_LAPTOP_ITEM);
+            entries.accept(RESURRECTION_VECTOR);
+            entries.accept(SILENCED_PISTOL);
+            entries.accept(SMOKE_GRENADE);
+            entries.accept(GRAPPLING_HOOK);
+            entries.accept(ICA_KEYCARD);
             entries.accept(ZIPLINE_ANCHOR_ITEM);
             entries.accept(CASH_BILL);
             entries.accept(ATM_ITEM);
@@ -172,11 +187,15 @@ public class AgentPhoneMod implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(MourningPayloads.FaltAbilityC2S.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> FaltAbilityManager.handleAbility(ctx.player(), payload.ability()))
         );
+        ServerPlayNetworking.registerGlobalReceiver(MourningPayloads.ResurrectPlayerC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> ResurrectionManager.triggerResurrection(ctx.player(), payload.targetName()))
+        );
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 server.execute(() -> {
                     PhoneServerManager.syncContactsAll(server);
                     FaltAbilityManager.onPlayerJoin(handler.player);
+                    ResurrectionManager.onPlayerJoin(handler.player);
                 })
         );
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
@@ -192,12 +211,19 @@ public class AgentPhoneMod implements ModInitializer {
             PhoneServerManager.tickServer(server);
             FaltAbilityManager.tickServer(server);
             ZiplineManager.tickServer(server);
+            ResurrectionManager.tickServer(server);
+            AgentGearItems.tickServer(server);
         });
-        ServerLivingEntityEvents.AFTER_DEATH.register(PhoneServerManager::onEntityDeath);
+        ServerLivingEntityEvents.AFTER_DEATH.register((dead, source) -> {
+            PhoneServerManager.onEntityDeath(dead, source);
+            if (dead instanceof ServerPlayer sp) {
+                ResurrectionManager.recordPlayerDeath(sp);
+            }
+        });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (entity instanceof ServerPlayer sp
                     && source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)
-                    && ZiplineManager.hasFallImmunity(sp.getUUID())) {
+                    && (ZiplineManager.hasFallImmunity(sp.getUUID()) || AgentGearItems.hasGrappleFallImmunity(sp.getUUID()))) {
                 return false;
             }
             return FaltAbilityManager.allowDamage(entity, source, amount);
@@ -212,11 +238,15 @@ public class AgentPhoneMod implements ModInitializer {
                                 sp.getInventory().add(new ItemStack(AGENT_PHONE));
                                 sp.getInventory().add(new ItemStack(BURNER_PHONE));
                                 sp.getInventory().add(new ItemStack(HACKER_LAPTOP_ITEM));
+                                sp.getInventory().add(new ItemStack(RESURRECTION_VECTOR));
+                                sp.getInventory().add(new ItemStack(SILENCED_PISTOL));
+                                sp.getInventory().add(new ItemStack(SMOKE_GRENADE, 4));
+                                sp.getInventory().add(new ItemStack(GRAPPLING_HOOK));
+                                sp.getInventory().add(new ItemStack(ICA_KEYCARD));
                                 sp.getInventory().add(new ItemStack(ZIPLINE_ANCHOR_ITEM, 4));
                                 sp.getInventory().add(new ItemStack(ATM_ITEM));
                                 sp.getInventory().add(new ItemStack(SECURITY_CAMERA_ITEM, 4));
                                 sp.getInventory().add(new ItemStack(CASH_BILL, 5));
-                                ctx.getSource().sendSuccess(() -> Component.literal("[Mourning Call] Issued full kit: Phone, Burner, Laptop, 4x Ziplines, ATM, 4x CCTV, $500 Cash!"), false);
                                 return 1;
                             })
                     )
@@ -353,8 +383,20 @@ public class AgentPhoneMod implements ModInitializer {
                             )
                     )
             );
+            // Resurrection Vector director helper (/resurrect add <name>)
+            dispatcher.register(Commands.literal("resurrect")
+                    .then(Commands.literal("add")
+                            .then(Commands.argument("name", StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        String n = StringArgumentType.getString(ctx, "name");
+                                        ResurrectionManager.addFallenManually(n);
+                                        return 1;
+                                    })
+                            )
+                    )
+            );
         });
 
-        LOGGER.info("Mourning Call v4.0.0 initialized — Falltolizer Abilities, Ziplines, 3D Laptop/ATM/CCTV & Phone OS!");
+        LOGGER.info("Mourning Call v4.1.0 initialized — Resurrection Vector Basketball, Agent Gear, Zero-Cooldown Falt Powers & Clean Cinema HUD!");
     }
 }

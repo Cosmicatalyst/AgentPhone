@@ -1,8 +1,23 @@
-# Mourning Call v4.0.0 — Official Minecraft 1.21.11 Fabric SMP Movie Mod
+# Mourning Call v4.1.0 — Official Minecraft 1.21.11 Fabric SMP Movie Mod
 
-Built for **Cosmic, Falltolizer, and Kazi's** Hitman / Superpower SMP Movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
+Built for **Cosmic, Falltolizer, and Kazi's** Hardcore Hitman / Superpower SMP Movie — **100% open-source, zero malware, zero telemetry, zero external network calls.**
 
-## What's New in `v4.0.0` — The **Mourning Call** Update
+## What's New in `v4.1.0`
+- **Resurrection Vector (`agentphone:resurrection_vector` — A Literal Basketball!!):**
+  - Right-click the Basketball to open the **Departed Souls GUI** listing every player who was banned from the Hardcore server upon death (plus any Hardcore Spectators or `/resurrect add <name>` targets).
+  - Clicking a player's name **automatically unbans them from the server**, restores them to **Survival Mode** (immediately if online, or the second they rejoin!), and plays a **6.5-second overdramatic film-style resurrection animation** with rising golden/crimson helices, perimeter triangle lightning strikes, triple center lightning bolt, `TOTEM_OF_UNDYING` explosion, Warden heartbeats, Ender Dragon growl, and a dramatic server-wide title reveal!
+- **Secret Agent Gear:**
+  - **Silenced Tactical Pistol (`agentphone:silenced_pistol`):** Whisper-quiet suppressed Agent 47 pistol (`36m` range, smoke tracer, `7` damage).
+  - **Tactical Smoke Grenade (`agentphone:smoke_grenade`):** Deploys a dense `6.5s` billowing smoke screen cloud blinding enemies inside.
+  - **Tactical Grappling Hook (`agentphone:grappling_hook`):** Fires a `38m` steel grapple line pulling you swiftly onto rooftops with zero fall damage!
+  - **ICA Level-5 Keycard (`agentphone:ica_keycard`):** High-clearance prop card for heist scenes.
+- **Falltolizer Superpowers Buffed & Zero Cooldowns:**
+  - **ZERO cooldowns** on all 4 keybind abilities (`[Z]`, `[X]`, `[C]`, `[R]`).
+  - **Telekinesis Hard Throw + Impact Paralyze (`[Z]`):** Releasing a grabbed player **hurls them hard** along your mouse cursor — when they slam into a wall/ground, an impact shockwave **automatically paralyzes them in Consuming Darkness for `4s`**!
+  - **Higher-Damage Crimson Laser Beam (`[X]`):** Now deals **`16.0` damage (8 full hearts!)** with a thicker blazing red core!
+- **Clean Cinema Mode (ZERO Viewer Clutter):** Removed the `DARKNESS CONSUMES YOU` text, `[Z]/[X]/[C]/[R]` HUD dock, zipline hint banner, and actionbar tutorial prompts so every shot looks like clean movie footage!
+
+## Also Included from `v4.0.0`
 - **Renamed to `Mourning Call`** *(internal mod ID kept compatible so all existing placed ATMs, Cameras, Laptops, and Phones stay intact in your world!)*
 - **Falltolizer's 4 Keybind Superpowers (ZERO items needed — activate right from your keyboard!):**
   - Automatically unlocked on join for **Falltolizer** (any player whose name contains `falt`), OR grant/revoke to anyone anytime with **`/falt grant <player>`** & **`/falt revoke <player>`**!
@@ -39,5 +54,5 @@ Built for **Cosmic, Falltolizer, and Kazi's** Hitman / Superpower SMP Movie — 
 
 ## Installation (Minecraft 1.21.11 + Fabric)
 1. Install **Fabric Loader** (`1.21.11`) and **Fabric API** (`1.21.11`).
-2. Drop `mourningcall-4.0.0.jar` into the `mods/` folder on **both the server and every player's client**.
+2. Drop `mourningcall-4.1.0.jar` into the `mods/` folder on **both the server and every player's client**.
 3. *(Recommended)* Install **Simple Voice Chat (`2.6.x`)** for real encrypted telephone voice calls & 3D speakerphone!

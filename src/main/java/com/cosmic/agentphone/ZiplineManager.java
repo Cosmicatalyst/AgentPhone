@@ -47,22 +47,20 @@ public final class ZiplineManager {
     }
 
     public static void handleAnchorInteract(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        // Shift + Right-Click -> Link mode!
+        // Shift + Right-Click -> Link mode! (Clean audio feedback, zero viewer text clutter!)
         if (player.isShiftKeyDown()) {
             BlockPos first = PENDING_LINK.get(player.getUUID());
             if (first == null || first.equals(pos)) {
                 PENDING_LINK.put(player.getUUID(), pos.immutable());
                 level.playSound(null, pos, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.BLOCKS, 0.6f, 1.5f);
-                player.displayClientMessage(Component.literal("§b[Zipline] Start anchor locked at " + pos.toShortString() + "! Shift+Right-Click a 2nd Anchor to link."), true);
                 return;
             }
             double dist = Math.sqrt(first.distSqr(pos));
             if (dist < 3.0 || dist > 160.0) {
                 PENDING_LINK.remove(player.getUUID());
-                player.displayClientMessage(Component.literal("§c[Zipline] Anchors must be between 3 and 160 blocks apart!"), true);
+                level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.6f, 0.55f);
                 return;
             }
-            // Remove existing duplicate link if any
             BlockPos bImm = pos.immutable();
             synchronized (LINKS) {
                 LINKS.removeIf(l -> l.level() == level && ((l.a().equals(first) && l.b().equals(bImm)) || (l.a().equals(bImm) && l.b().equals(first))));
@@ -70,7 +68,6 @@ public final class ZiplineManager {
             }
             PENDING_LINK.remove(player.getUUID());
             level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.55f, 1.7f);
-            player.displayClientMessage(Component.literal("§a[Zipline] LINKED! (" + (int) dist + "m steel cable) — Right-Click either Anchor to ride!"), true);
             return;
         }
 
@@ -85,7 +82,6 @@ public final class ZiplineManager {
             }
         }
         if (found == null) {
-            player.displayClientMessage(Component.literal("§e[Zipline] Anchor not linked yet! Shift+Right-Click 2 Zipline Anchors to connect them."), true);
             return;
         }
 

@@ -64,6 +64,10 @@ public class AgentPhoneClient implements ClientModInitializer {
                 })
         );
 
+        ClientPlayNetworking.registerGlobalReceiver(MourningPayloads.OpenResurrectionS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> ctx.client().setScreen(new ResurrectionVectorScreen(pkt.fallenPlayers())))
+        );
+
         // Server -> Client handlers
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.OpenPhoneS2C.TYPE, (pkt, ctx) ->
                 ctx.client().execute(() -> {

@@ -58,10 +58,7 @@ public class SecurityCameraBlock extends Block {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && level instanceof ServerLevel sl) {
             Direction facing = state.getValue(FACING);
-            String camId = PhoneServerManager.registerCamera(sl, pos, facing);
-            if (placer instanceof ServerPlayer sp) {
-                sp.displayClientMessage(Component.literal("[AgentPhone] Deployed Security Camera: " + camId + " (Hackable via Phone -> HACK)"), true);
-            }
+            PhoneServerManager.registerCamera(sl, pos, facing);
         }
     }
 
