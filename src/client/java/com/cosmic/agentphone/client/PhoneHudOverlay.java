@@ -21,6 +21,24 @@ public final class PhoneHudOverlay {
             g.fill(0, 0, sw, sh, (alpha << 24) | 0x00FFFFFF);
         }
 
+        // 0.5. Consuming Darkness Freeze Overlay (Mourning Call)
+        if (PhoneClientState.darknessFreezeTicks > 0) {
+            long now = System.currentTimeMillis();
+            int pulse = (int) (Math.abs(Math.sin(now / 260.0)) * 45);
+            int thick = 42 + pulse / 2;
+            int edge = ((185 + pulse) << 24) | 0x00030306;
+            int inner = ((110 + pulse / 2) << 24) | 0x00050308;
+            // Pitch-black creeping darkness consuming screen edges!
+            g.fill(0, 0, sw, thick, edge);
+            g.fill(0, sh - thick, sw, sh, edge);
+            g.fill(0, thick, thick, sh - thick, edge);
+            g.fill(sw - thick, thick, sw, sh - thick, edge);
+            g.fill(thick, thick, sw - thick, sh - thick, inner);
+            // Pulsing crimson warning
+            g.drawCenteredString(font, "DARKNESS CONSUMES YOU", sw / 2, sh / 2 - 22, 0xFFDC2626);
+            g.drawCenteredString(font, String.format("PARALYZED · %.1fs", PhoneClientState.darknessFreezeTicks / 20.0), sw / 2, sh / 2 - 8, 0xFF94A3B8);
+        }
+
         // 1. Tactical Phone Camera Viewfinder Mode
         if (PhoneClientState.cameraMode) {
             int pad = 16;
@@ -144,6 +162,33 @@ public final class PhoneHudOverlay {
             g.fill(x, y + h - 1, x + w, y + h, 0xFF1E293B);
             g.drawString(font, trim(font, PhoneClientState.toastTitle, w - 16), x + 10, y + 6, PhoneClientState.toastColor, false);
             g.drawString(font, trim(font, PhoneClientState.toastBody, w - 16), x + 10, y + 19, 0xFFE2E8F0, false);
+        }
+
+        // 6. Zipline Active Banner (Bottom Center)
+        if (PhoneClientState.onZipline) {
+            String ztxt = "ZIPLINE ENGAGED  ·  HOLD [SHIFT] TO DROP";
+            int zw = font.width(ztxt) + 18;
+            g.fill(sw / 2 - zw / 2, sh - 52, sw / 2 + zw / 2, sh - 36, 0xCC09111A);
+            g.fill(sw / 2 - zw / 2, sh - 52, sw / 2 + zw / 2, sh - 51, 0xFF38BDF8);
+            g.drawCenteredString(font, ztxt, sw / 2, sh - 48, 0xFF7DD3FC);
+        }
+
+        // 7. Falltolizer Superpowers Dock (Bottom-Right when unlocked)
+        if (PhoneClientState.faltUnlocked) {
+            int dw = 204;
+            int dh = 36;
+            int dx = sw - dw - 10;
+            int dy = sh - dh - 10;
+            g.fill(dx, dy, dx + dw, dy + dh, 0xD80A0609);
+            g.fill(dx, dy, dx + dw, dy + 2, 0xFFDC2626);
+            String grabTag = PhoneClientState.faltGrabActive
+                    ? "HOLDING: " + trim(font, PhoneClientState.faltGrabTarget, 82)
+                    : "MOURNING CALL // FALT";
+            g.drawString(font, grabTag, dx + 7, dy + 6, PhoneClientState.faltGrabActive ? 0xFFFCA5A5 : 0xFFEF4444, false);
+            if (PhoneClientState.faltShieldActive) {
+                g.drawString(font, "SHIELD ON", dx + dw - 54, dy + 6, 0xFFFB7185, false);
+            }
+            g.drawString(font, "[Z]GRAB  [X]BEAM  [C]SHIELD  [R]FREEZE", dx + 7, dy + 20, 0xFFE2E8F0, false);
         }
     }
 

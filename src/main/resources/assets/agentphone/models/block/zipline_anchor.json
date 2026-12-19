@@ -1,0 +1,70 @@
+{
+  "credit": "Mourning Call 3D Rooftop Zipline Anchor Post",
+  "textures": {
+    "particle": "agentphone:block/zipline_anchor",
+    "anchor": "agentphone:block/zipline_anchor",
+    "metal": "agentphone:block/laptop_chassis"
+  },
+  "elements": [
+    {
+      "name": "base_plate",
+      "from": [3, 0, 3],
+      "to": [13, 2, 13],
+      "faces": {
+        "north": { "uv": [0, 12, 16, 16], "texture": "#metal" },
+        "east":  { "uv": [0, 12, 16, 16], "texture": "#metal" },
+        "south": { "uv": [0, 12, 16, 16], "texture": "#metal" },
+        "west":  { "uv": [0, 12, 16, 16], "texture": "#metal" },
+        "up":    { "uv": [0, 0, 16, 16],  "texture": "#metal" },
+        "down":  { "uv": [0, 0, 16, 16],  "texture": "#metal" }
+      }
+    },
+    {
+      "name": "steel_post",
+      "from": [6, 2, 6],
+      "to": [10, 11, 10],
+      "faces": {
+        "north": { "uv": [4, 2, 12, 16], "texture": "#metal" },
+        "east":  { "uv": [4, 2, 12, 16], "texture": "#metal" },
+        "south": { "uv": [4, 2, 12, 16], "texture": "#metal" },
+        "west":  { "uv": [4, 2, 12, 16], "texture": "#metal" },
+        "up":    { "uv": [4, 4, 12, 12], "texture": "#metal" },
+        "down":  { "uv": [4, 4, 12, 12], "texture": "#metal" }
+      }
+    },
+    {
+      "name": "pulley_head",
+      "from": [4.5, 10.5, 4.5],
+      "to": [11.5, 16, 11.5],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#anchor" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#anchor" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#anchor" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#anchor" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#metal" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#metal" }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [28, 135, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.7, 0.7, 0.7]
+    },
+    "thirdperson_righthand": {
+      "rotation": [60, 145, 0],
+      "translation": [0, 2, 1],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 135, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    }
+  }
+}

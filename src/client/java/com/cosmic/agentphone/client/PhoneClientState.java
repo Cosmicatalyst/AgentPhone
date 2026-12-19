@@ -89,6 +89,14 @@ public final class PhoneClientState {
     public static boolean burnerMode = false;
     public static String burnerAlias = generateRandomAlias();
 
+    // Falltolizer Superpowers & Zipline state (Mourning Call)
+    public static boolean faltUnlocked = false;
+    public static boolean faltGrabActive = false;
+    public static String faltGrabTarget = "";
+    public static boolean faltShieldActive = false;
+    public static int darknessFreezeTicks = 0;
+    public static boolean onZipline = false;
+
     // HUD Toast Notification
     public static String toastTitle = "";
     public static String toastBody = "";

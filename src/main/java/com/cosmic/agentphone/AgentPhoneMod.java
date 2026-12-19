@@ -1,5 +1,6 @@
 package com.cosmic.agentphone;
 
+import com.cosmic.agentphone.net.MourningPayloads;
 import com.cosmic.agentphone.net.PhonePayloads;
 import com.cosmic.agentphone.voice.AgentVoiceBridge;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -47,6 +48,8 @@ public class AgentPhoneMod implements ModInitializer {
     public static Item SECURITY_CAMERA_ITEM;
     public static Block HACKER_LAPTOP_BLOCK;
     public static Item HACKER_LAPTOP_ITEM;
+    public static Block ZIPLINE_ANCHOR_BLOCK;
+    public static Item ZIPLINE_ANCHOR_ITEM;
 
     private static Item registerItem(String name, Function<Item.Properties, Item> factory) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, name);
@@ -116,16 +119,30 @@ public class AgentPhoneMod implements ModInitializer {
             HACKER_LAPTOP_ITEM = Registry.register(BuiltInRegistries.ITEM, iKey, new HackerLaptopBlockItem(HACKER_LAPTOP_BLOCK, iProps));
         }
 
+        {
+            Identifier zid = Identifier.fromNamespaceAndPath(MOD_ID, "zipline_anchor");
+            ResourceKey<Block> zbKey = ResourceKey.create(Registries.BLOCK, zid);
+            BlockBehaviour.Properties zbProps = BlockBehaviour.Properties.of()
+                    .setId(zbKey)
+                    .strength(2.0f)
+                    .sound(SoundType.METAL)
+                    .noOcclusion();
+            ZIPLINE_ANCHOR_BLOCK = Registry.register(BuiltInRegistries.BLOCK, zbKey, new ZiplineAnchorBlock(zbProps));
+            ZIPLINE_ANCHOR_ITEM = registerBlockItem("zipline_anchor", ZIPLINE_ANCHOR_BLOCK);
+        }
+
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(AGENT_PHONE);
             entries.accept(BURNER_PHONE);
             entries.accept(HACKER_LAPTOP_ITEM);
+            entries.accept(ZIPLINE_ANCHOR_ITEM);
             entries.accept(CASH_BILL);
             entries.accept(ATM_ITEM);
             entries.accept(SECURITY_CAMERA_ITEM);
         });
 
         PhonePayloads.register();
+        MourningPayloads.register();
 
         // Client -> Server handlers
         ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.SendSmsC2S.TYPE, (payload, ctx) ->
@@ -152,19 +169,39 @@ public class AgentPhoneMod implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(PhonePayloads.ShareWaypointC2S.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> PhoneServerManager.handleShareWaypoint(ctx.player(), payload))
         );
+        ServerPlayNetworking.registerGlobalReceiver(MourningPayloads.FaltAbilityC2S.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> FaltAbilityManager.handleAbility(ctx.player(), payload.ability()))
+        );
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                server.execute(() -> PhoneServerManager.syncContactsAll(server))
+                server.execute(() -> {
+                    PhoneServerManager.syncContactsAll(server);
+                    FaltAbilityManager.onPlayerJoin(handler.player);
+                })
         );
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
                 server.execute(() -> {
                     PhoneServerManager.onDisconnect(handler.player);
+                    FaltAbilityManager.onPlayerDisconnect(handler.player);
+                    ZiplineManager.onDisconnect(handler.player);
                     PhoneServerManager.syncContactsAll(server);
                 })
         );
 
-        ServerTickEvents.END_SERVER_TICK.register(PhoneServerManager::tickServer);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            PhoneServerManager.tickServer(server);
+            FaltAbilityManager.tickServer(server);
+            ZiplineManager.tickServer(server);
+        });
         ServerLivingEntityEvents.AFTER_DEATH.register(PhoneServerManager::onEntityDeath);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof ServerPlayer sp
+                    && source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)
+                    && ZiplineManager.hasFallImmunity(sp.getUUID())) {
+                return false;
+            }
+            return FaltAbilityManager.allowDamage(entity, source, amount);
+        });
 
         // Director & Player commands
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
@@ -175,10 +212,11 @@ public class AgentPhoneMod implements ModInitializer {
                                 sp.getInventory().add(new ItemStack(AGENT_PHONE));
                                 sp.getInventory().add(new ItemStack(BURNER_PHONE));
                                 sp.getInventory().add(new ItemStack(HACKER_LAPTOP_ITEM));
+                                sp.getInventory().add(new ItemStack(ZIPLINE_ANCHOR_ITEM, 4));
                                 sp.getInventory().add(new ItemStack(ATM_ITEM));
                                 sp.getInventory().add(new ItemStack(SECURITY_CAMERA_ITEM, 4));
                                 sp.getInventory().add(new ItemStack(CASH_BILL, 5));
-                                ctx.getSource().sendSuccess(() -> Component.literal("[AgentPhone] Issued full kit: Agent Phone, Burner, Hacker Laptop, ATM, 4x Security Cameras, $500 Cash!"), false);
+                                ctx.getSource().sendSuccess(() -> Component.literal("[Mourning Call] Issued full kit: Phone, Burner, Laptop, 4x Ziplines, ATM, 4x CCTV, $500 Cash!"), false);
                                 return 1;
                             })
                     )
@@ -291,8 +329,32 @@ public class AgentPhoneMod implements ModInitializer {
                             })
                     )
             );
+
+            // Falltolizer Superpowers grant/revoke commands (/falt grant <player> | /falt revoke <player>)
+            dispatcher.register(Commands.literal("falt")
+                    .then(Commands.literal("grant")
+                            .then(Commands.argument("target", EntityArgument.player())
+                                    .executes(ctx -> {
+                                        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                        FaltAbilityManager.grantPowers(target);
+                                        ctx.getSource().sendSuccess(() -> Component.literal("[Mourning Call] Granted Falltolizer's abilities to " + target.getGameProfile().name() + "! ([Z] Grab, [X] Beam, [C] Shield, [R] Freeze)"), false);
+                                        return 1;
+                                    })
+                            )
+                    )
+                    .then(Commands.literal("revoke")
+                            .then(Commands.argument("target", EntityArgument.player())
+                                    .executes(ctx -> {
+                                        ServerPlayer target = EntityArgument.getPlayer(ctx, "target");
+                                        FaltAbilityManager.revokePowers(target);
+                                        ctx.getSource().sendSuccess(() -> Component.literal("[Mourning Call] Revoked Falltolizer's abilities from " + target.getGameProfile().name()), false);
+                                        return 1;
+                                    })
+                            )
+                    )
+            );
         });
 
-        LOGGER.info("AgentPhone v3.0.0 initialized — 3D Hacker Laptop, Hard Animated Hacking, ICA Hitmen, 3D CCTV (Non-Spectator) & Phone OS!");
+        LOGGER.info("Mourning Call v4.0.0 initialized — Falltolizer Abilities, Ziplines, 3D Laptop/ATM/CCTV & Phone OS!");
     }
 }

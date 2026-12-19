@@ -8,8 +8,14 @@
   "item.agentphone.security_camera": "Security Camera",
   "block.agentphone.hacker_laptop": "Tactical Hacker Laptop",
   "item.agentphone.hacker_laptop": "Tactical Hacker Laptop",
-  "key.categories.agentphone": "AgentPhone",
+  "block.agentphone.zipline_anchor": "Zipline Anchor",
+  "item.agentphone.zipline_anchor": "Zipline Anchor",
+  "key.categories.agentphone": "Mourning Call",
   "key.agentphone.open": "Open Agent Phone",
-  "key.agentphone.accept_call": "Accept Incoming Call",
-  "key.agentphone.hangup_call": "Decline / Hang Up / Exit CCTV"
+  "key.agentphone.accept_call": "Accept Call / Snap Photo",
+  "key.agentphone.hangup_call": "Hang Up / Exit CCTV / Camera",
+  "key.agentphone.falt_grab": "Falltolizer: Telekinesis Grab",
+  "key.agentphone.falt_beam": "Falltolizer: Crimson Energy Beam",
+  "key.agentphone.falt_shield": "Falltolizer: Red Forcefield Shield",
+  "key.agentphone.falt_freeze": "Falltolizer: Consuming Darkness Freeze"
 }

@@ -2,8 +2,8 @@
 	"schemaVersion": 1,
 	"id": "agentphone",
 	"version": "${version}",
-	"name": "AgentPhone",
-	"description": "Clean open-source Hitman-style Agent Phone mod for SMP filmmaking — Encrypted SMS, Voice Calls (Simple Voice Chat), Classified Intel Dossiers, and Burner Mode.",
+	"name": "Mourning Call",
+	"description": "Mourning Call — Official SMP Movie Mod: Agent Phone, 3D Hacker Laptop, Hard Animated Hacking, ICA Hitmen, 3D ATM & CCTV, Ziplines, and Falltolizer's Superpowers.",
 	"authors": [
 		"Cosmic"
 	],

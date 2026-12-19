@@ -9,4 +9,4 @@ pluginManagement {
 	}
 }
 
-rootProject.name = 'agentphone'
+rootProject.name = 'mourningcall'

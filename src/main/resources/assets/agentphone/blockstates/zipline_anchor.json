@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "agentphone:block/zipline_anchor" }
+  }
+}

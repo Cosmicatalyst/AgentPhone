@@ -1,6 +1,7 @@
 package com.cosmic.agentphone.client;
 
 import com.cosmic.agentphone.AgentPhoneMod;
+import com.cosmic.agentphone.net.MourningPayloads;
 import com.cosmic.agentphone.net.PhonePayloads;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,6 +20,10 @@ public class AgentPhoneClient implements ClientModInitializer {
     private static KeyMapping openKey;
     private static KeyMapping acceptKey;
     private static KeyMapping hangupKey;
+    private static KeyMapping faltGrabKey;
+    private static KeyMapping faltBeamKey;
+    private static KeyMapping faltShieldKey;
+    private static KeyMapping faltFreezeKey;
     private static int ringTicker = 0;
 
     @Override
@@ -35,6 +40,29 @@ public class AgentPhoneClient implements ClientModInitializer {
         hangupKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.agentphone.hangup_call", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, cat
         ));
+        faltGrabKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.agentphone.falt_grab", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, cat
+        ));
+        faltBeamKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.agentphone.falt_beam", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, cat
+        ));
+        faltShieldKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.agentphone.falt_shield", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat
+        ));
+        faltFreezeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.agentphone.falt_freeze", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, cat
+        ));
+
+        ClientPlayNetworking.registerGlobalReceiver(MourningPayloads.MourningStateS2C.TYPE, (pkt, ctx) ->
+                ctx.client().execute(() -> {
+                    PhoneClientState.faltUnlocked = pkt.faltUnlocked();
+                    PhoneClientState.faltGrabActive = pkt.grabActive();
+                    PhoneClientState.faltGrabTarget = pkt.grabTarget();
+                    PhoneClientState.faltShieldActive = pkt.shieldActive();
+                    PhoneClientState.darknessFreezeTicks = pkt.freezeTicks();
+                    PhoneClientState.onZipline = pkt.onZipline();
+                })
+        );
 
         // Server -> Client handlers
         ClientPlayNetworking.registerGlobalReceiver(PhonePayloads.OpenPhoneS2C.TYPE, (pkt, ctx) ->
@@ -207,6 +235,7 @@ public class AgentPhoneClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (PhoneClientState.toastTicksLeft > 0) PhoneClientState.toastTicksLeft--;
             if (PhoneClientState.cameraFlashTicks > 0) PhoneClientState.cameraFlashTicks--;
+            if (PhoneClientState.darknessFreezeTicks > 0) PhoneClientState.darknessFreezeTicks--;
 
             if (client.player != null) {
                 if ("RINGING_IN".equals(PhoneClientState.callState)) {
@@ -257,6 +286,22 @@ public class AgentPhoneClient implements ClientModInitializer {
                 } else if (!"IDLE".equals(PhoneClientState.callState)) {
                     String act = "RINGING_IN".equals(PhoneClientState.callState) ? "DECLINE" : "HANGUP";
                     ClientPlayNetworking.send(new PhonePayloads.CallActionC2S(act, "", ""));
+                }
+            }
+
+            // Falltolizer Keybind Abilities (no item needed!)
+            if (client.screen == null) {
+                while (faltGrabKey.consumeClick()) {
+                    ClientPlayNetworking.send(new MourningPayloads.FaltAbilityC2S("GRAB"));
+                }
+                while (faltBeamKey.consumeClick()) {
+                    ClientPlayNetworking.send(new MourningPayloads.FaltAbilityC2S("BEAM"));
+                }
+                while (faltShieldKey.consumeClick()) {
+                    ClientPlayNetworking.send(new MourningPayloads.FaltAbilityC2S("SHIELD"));
+                }
+                while (faltFreezeKey.consumeClick()) {
+                    ClientPlayNetworking.send(new MourningPayloads.FaltAbilityC2S("FREEZE"));
                 }
             }
         });
